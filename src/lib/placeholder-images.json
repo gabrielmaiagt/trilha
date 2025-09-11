@@ -1,3 +1,76 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "mold-1",
+      "description": "Minimalist Fox mold preview",
+      "imageUrl": "https://picsum.photos/seed/mold1/400/300",
+      "imageHint": "fox illustration"
+    },
+    {
+      "id": "mold-2",
+      "description": "Heart shape mold preview",
+      "imageUrl": "https://picsum.photos/seed/mold2/400/300",
+      "imageHint": "heart drawing"
+    },
+    {
+      "id": "mold-3",
+      "description": "Star shape mold preview",
+      "imageUrl": "https://picsum.photos/seed/mold3/400/300",
+      "imageHint": "star drawing"
+    },
+    {
+      "id": "mold-4",
+      "description": "Letter A mold preview",
+      "imageUrl": "https://picsum.photos/seed/mold4/400/300",
+      "imageHint": "letter A"
+    },
+    {
+      "id": "mold-5",
+      "description": "Number 5 mold preview",
+      "imageUrl": "https://picsum.photos/seed/mold5/400/300",
+      "imageHint": "number 5"
+    },
+    {
+      "id": "mold-6",
+      "description": "Cute Elephant mold preview",
+      "imageUrl": "https://picsum.photos/seed/mold6/400/300",
+      "imageHint": "elephant illustration"
+    },
+    {
+      "id": "mold-7",
+      "description": "Christmas Tree mold preview",
+      "imageUrl": "https://picsum.photos/seed/mold7/400/300",
+      "imageHint": "christmas tree"
+    },
+    {
+      "id": "mold-8",
+      "description": "Easter Bunny mold preview",
+      "imageUrl": "https://picsum.photos/seed/mold8/400/300",
+      "imageHint": "easter bunny"
+    },
+    {
+      "id": "mold-9",
+      "description": "Baby Bottle mold preview",
+      "imageUrl": "https://picsum.photos/seed/mold9/400/300",
+      "imageHint": "baby bottle"
+    },
+    {
+      "id": "mold-10",
+      "description": "Flower mold preview",
+      "imageUrl": "https://picsum.photos/seed/mold10/400/300",
+      "imageHint": "flower drawing"
+    },
+    {
+      "id": "mold-11",
+      "description": "Simple Bow mold preview",
+      "imageUrl": "https://picsum.photos/seed/mold11/400/300",
+      "imageHint": "bow drawing"
+    },
+    {
+      "id": "mold-12",
+      "description": "Rocket mold preview",
+      "imageUrl": "https://picsum.photos/seed/mold12/400/300",
+      "imageHint": "rocket drawing"
+    }
+  ]
 }
