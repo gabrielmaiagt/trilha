@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
 import { molds } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Download } from 'lucide-react';
 
 type MoldDetailPageProps = {
   params: { id: string };
@@ -19,6 +21,19 @@ function getEmbedUrl(googleDriveUrl: string): string {
     return '';
 }
 
+function getDownloadUrl(googleDriveUrl: string): string {
+    const fileIdMatch = googleDriveUrl.match(/d\/(.*?)\//);
+    if (fileIdMatch && fileIdMatch[1]) {
+        return `https://drive.google.com/uc?export=download&id=${fileIdMatch[1]}`;
+    }
+    const fileIdFromView = googleDriveUrl.split('/').pop()?.split('?')[0];
+    if (fileIdFromView) {
+      return `https://drive.google.com/uc?export=download&id=${fileIdFromView}`;
+    }
+    return googleDriveUrl; // fallback to original url
+}
+
+
 export async function generateStaticParams() {
   return molds.map((mold) => ({
     id: mold.id,
@@ -33,6 +48,7 @@ export default function MoldDetailPage({ params }: MoldDetailPageProps) {
   }
   
   const embedUrl = getEmbedUrl(mold.fileUrl);
+  const downloadUrl = getDownloadUrl(mold.fileUrl);
 
   return (
     <div className="container max-w-5xl py-4 sm:py-6">
@@ -52,6 +68,14 @@ export default function MoldDetailPage({ params }: MoldDetailPageProps) {
                     <p className="text-muted-foreground">Não foi possível carregar o molde.</p>
                 </div>
             )}
+          </div>
+          <div className="px-4 sm:px-0">
+            <Button asChild size="lg" className="w-full sm:w-auto">
+                <a href={downloadUrl} download>
+                    <Download className="mr-2" />
+                    Baixar Molde
+                </a>
+            </Button>
           </div>
         </div>
     </div>
