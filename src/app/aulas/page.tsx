@@ -2,10 +2,11 @@ import { bonusItems } from '@/lib/data';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 function getEmbedUrl(googleDriveUrl: string): string {
-  const fileIdMatch = googleDriveUrl.match(/d\/(.*?)\//);
+    const fileIdMatch = googleDriveUrl.match(/d\/(.*?)\//);
     if (fileIdMatch && fileIdMatch[1]) {
         return `https://drive.google.com/file/d/${fileIdMatch[1]}/preview`;
     }
+    // Fallback for different URL structure if needed
     const fileIdFromView = googleDriveUrl.split('/').pop()?.split('?')[0];
      if(fileIdFromView) {
         return `https://drive.google.com/file/d/${fileIdFromView}/preview`;
@@ -43,6 +44,7 @@ export default function AulasPage() {
                                     className="h-full w-full rounded-lg"
                                     allow="autoplay; encrypted-media"
                                     allowFullScreen
+                                    title={item.title}
                                 ></iframe>
                             </div>
                         ) : (
