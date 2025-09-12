@@ -1,5 +1,4 @@
 import type { Mold, Category, BonusItem } from './types';
-import { FileText, Link as LinkIcon, Download } from 'lucide-react';
 
 export const categories: Category[] = [
   { id: 'basicos', name: 'Básicos' },
@@ -215,29 +214,4 @@ export const difficultyMap = {
   3: 'Avançado',
 };
 
-export const faqItems = [
-    {
-      question: "Como devo imprimir os moldes?",
-      answer: "Para garantir o tamanho correto, imprima sempre em papel A4, com a escala em 100% (tamanho real). Desative qualquer opção de 'Ajustar à página' ou 'Reduzir para caber' na caixa de diálogo de impressão."
-    },
-    {
-      question: "Qual papel é recomendado?",
-      answer: "Recomendamos um papel com gramatura um pouco maior que o sulfite comum, como 90g/m² ou 120g/m², para maior durabilidade do molde. No entanto, o papel sulfite padrão de 75g/m² também funciona bem."
-    },
-    {
-      question: "O que significam os níveis de dificuldade e tempo?",
-      answer: "Os níveis (Iniciante, Intermediário, Avançado) indicam a complexidade das curvas e dobras. O tempo é uma estimativa para um artesão com prática média. Não se preocupe se levar mais tempo no início!"
-    },
-    {
-      question: "Como posso organizar os arquivos?",
-      answer: "Sugerimos criar pastas por categoria (Animais, Letras, etc.) no seu computador ou serviço de nuvem para encontrar facilmente o que precisa. Você também pode usar o Catálogo Visual (disponível na página de Bônus) para referência rápida."
-    },
-    {
-      question: "Posso vender as peças de tricotin que faço com estes moldes?",
-      answer: "Sim! Você tem permissão para vender as peças físicas que produzir usando nossos moldes. Apenas a redistribuição ou venda dos arquivos digitais (PDFs) é proibida."
-    },
-    {
-      question: "Como entro em contato para suporte?",
-      answer: "Se precisar de ajuda, você pode nos enviar um e-mail para suporte@exemplo.com ou nos chamar no WhatsApp através deste link: https://wa.me/5511999999999. (Links de exemplo)"
-    }
-]
+export const faqItems = [];

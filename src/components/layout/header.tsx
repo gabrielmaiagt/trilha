@@ -2,15 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Download, Sprout } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Sprout } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navLinks = [
   { href: '/', label: 'Moldes' },
-  { href: '/bonus', label: 'Bônus' },
+  { href: '/bonus', label: 'Seus Moldes' },
   { href: '/meu-pacote', label: 'Meu Pacote' },
-  { href: '/faq', label: 'FAQ' },
 ];
 
 export default function Header() {
@@ -38,15 +36,6 @@ export default function Header() {
             </Link>
           ))}
         </nav>
-
-        <div className="flex items-center gap-2">
-          <Button asChild>
-            <a href="/bonus/guia-rapido.pdf" target="_blank" rel="noopener noreferrer">
-              <Download />
-              <span className="hidden sm:inline">Guia Rápido</span>
-            </a>
-          </Button>
-        </div>
       </div>
     </header>
   );

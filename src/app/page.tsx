@@ -1,5 +1,4 @@
 import MoldBrowser from '@/components/molds/mold-browser';
-import UpsellSection from '@/components/upsell-section';
 import { molds, categories } from '@/lib/data';
 
 export default function HomePage() {
@@ -10,7 +9,6 @@ export default function HomePage() {
   return (
     <>
       <MoldBrowser molds={allMolds} categories={allCategories} />
-      <UpsellSection />
     </>
   );
 }
