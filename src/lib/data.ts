@@ -27,7 +27,7 @@ export const molds: Mold[] = [
     },
     {
         id: 'entregavel-3',
-        title: 'Molde Bônus 3',
+        title: 'Moldes de Flores',
         categoryId: 'geral',
         difficulty: 1,
         timeMin: 15,
