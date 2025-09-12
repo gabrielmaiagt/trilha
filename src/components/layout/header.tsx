@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils';
 import {
   Sheet,
   SheetContent,
+  SheetHeader,
+  SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { Button } from '@/components/ui/button';
@@ -53,6 +55,9 @@ export default function Header() {
                     </Button>
                 </SheetTrigger>
                 <SheetContent side="right" className="w-[240px]">
+                  <SheetHeader>
+                    <SheetTitle className="sr-only">Menu Principal</SheetTitle>
+                  </SheetHeader>
                     <div className="flex h-full flex-col">
                          <div className="mb-8 flex items-center justify-between">
                             <Link href="/" className="flex items-center gap-2" onClick={() => setIsMobileMenuOpen(false)}>
