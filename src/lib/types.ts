@@ -20,5 +20,5 @@ export type BonusItem = {
   title: string;
   description: string;
   url: string;
-  type: 'pdf' | 'link';
+  type: 'pdf' | 'link' | 'video';
 };

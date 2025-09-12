@@ -107,7 +107,29 @@ export const molds: Mold[] = [
     },
 ];
 
-export const bonusItems: BonusItem[] = [];
+export const bonusItems: BonusItem[] = [
+  {
+    id: 'aula-1',
+    title: 'Aula Bônus 1',
+    description: '',
+    url: 'https://drive.google.com/file/d/16u5D3i-z9kdwEwr_Cv1oCfx8USqf28IU/view?usp=sharing',
+    type: 'video',
+  },
+  {
+    id: 'aula-2',
+    title: 'Aula Bônus 2',
+    description: '',
+    url: 'https://drive.google.com/file/d/1GCzTKZsFpd4AOkfgU84M5QmKYJHNbUXq/view?usp=sharing',
+    type: 'video',
+  },
+  {
+    id: 'aula-3',
+    title: 'Aula Bônus 3',
+    description: '',
+    url: 'https://drive.google.com/file/d/1qq7KOPpXsmETfnsekEb4mKn0mFQ0MzAv/view?usp=sharing',
+    type: 'video',
+  },
+];
 
 
 export const difficultyMap = {

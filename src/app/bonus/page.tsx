@@ -6,6 +6,8 @@ function getEmbedUrl(googleDriveUrl: string): string {
 }
 
 export default function BonusPage() {
+  const pdfItems = bonusItems.filter(item => item.type === 'pdf');
+
   return (
     <div className="container max-w-5xl py-8">
       <div className="text-center">
@@ -18,7 +20,7 @@ export default function BonusPage() {
       </div>
 
       <div className="mt-8 space-y-12">
-        {bonusItems.map((item) => {
+        {pdfItems.map((item) => {
             const embedUrl = getEmbedUrl(item.url);
             return (
                 <div key={item.id} className="space-y-4">
