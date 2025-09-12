@@ -41,7 +41,7 @@ export async function generateStaticParams() {
   }));
 }
 
-export default function MoldDetailPage({ params }: MoldDetailPageProps) {
+export default async function MoldDetailPage({ params }: MoldDetailPageProps) {
   const mold = molds.find((m) => m.id === params.id);
 
   if (!mold) {
