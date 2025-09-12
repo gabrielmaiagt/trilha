@@ -164,7 +164,78 @@ export const bonusItems: BonusItem[] = [
     url: 'https://www.canva.com/', // Placeholder link
     type: 'link',
   },
+  {
+    id: 'entregavel-1',
+    title: 'Molde Bônus 1 (PDF)',
+    description: 'Arquivo PDF de um molde bônus para seus projetos.',
+    url: 'https://drive.google.com/file/d/1I8HAeJ0MmBGTZp-rc2E-FJhzv9jewol8/view?usp=sharing',
+    type: 'pdf',
+  },
+  {
+    id: 'entregavel-2',
+    title: 'Molde Bônus 2 (PDF)',
+    description: 'Arquivo PDF de um molde bônus para seus projetos.',
+    url: 'https://drive.google.com/file/d/1JImOZyZjMWSjlvBogFqbpBvPe4u70hIT/view?usp=sharing',
+    type: 'pdf',
+  },
+  {
+    id: 'entregavel-3',
+    title: 'Molde Bônus 3 (PDF)',
+    description: 'Arquivo PDF de um molde bônus para seus projetos.',
+    url: 'https://drive.google.com/file/d/1N0SDlyPNe-5TDD8w7OXWvt4c2xoCrxjq/view?usp=sharing',
+    type: 'pdf',
+  },
+  {
+    id: 'entregavel-4',
+    title: 'Molde Bônus 4 (PDF)',
+    description: 'Arquivo PDF de um molde bônus para seus projetos.',
+    url: 'https://drive.google.com/file/d/1SEXrBEPAkG1NOkqSnRwxyPh0SLKlXNAp/view?usp=sharing',
+    type: 'pdf',
+  },
+  {
+    id: 'entregavel-5',
+    title: 'Molde Bônus 5 (PDF)',
+    description: 'Arquivo PDF de um molde bônus para seus projetos.',
+    url: 'https://drive.google.com/file/d/1T_X-SuI6jwHOOQSBgSj6IJItctqDZdDd/view?usp=sharing',
+    type: 'pdf',
+  },
+  {
+    id: 'entregavel-6',
+    title: 'Molde Bônus 6 (PDF)',
+    description: 'Arquivo PDF de um molde bônus para seus projetos.',
+    url: 'https://drive.google.com/file/d/1UB6xCJQz1_KH_XJzv4tDTFMz9jzznbXB/view?usp=sharing',
+    type: 'pdf',
+  },
+  {
+    id: 'entregavel-7',
+    title: 'Molde Bônus 7 (PDF)',
+    description: 'Arquivo PDF de um molde bônus para seus projetos.',
+    url: 'https://drive.google.com/file/d/1i0dITY2g9LmM0gVhwB70N_XeNktfHNOm/view?usp=sharing',
+    type: 'pdf',
+  },
+  {
+    id: 'entregavel-8',
+    title: 'Molde Bônus 8 (PDF)',
+    description: 'Arquivo PDF de um molde bônus para seus projetos.',
+    url: 'https://drive.google.com/file/d/1kxce0t57cTbcSmLe3rMma7mCHPyUqkcj/view?usp=sharing',
+    type: 'pdf',
+  },
+  {
+    id: 'entregavel-9',
+    title: 'Molde Bônus 9 (PDF)',
+    description: 'Arquivo PDF de um molde bônus para seus projetos.',
+    url: 'https://drive.google.com/file/d/1pMTdDq109GysJrUg6cVVq3Gxt4tCj-_7/view?usp=sharing',
+    type: 'pdf',
+  },
+  {
+    id: 'entregavel-10',
+    title: 'Molde Bônus 10 (PDF)',
+    description: 'Arquivo PDF de um molde bônus para seus projetos.',
+    url: 'https://drive.google.com/file/d/1rvxG9KEyzGQx_12uxii4I6QY2a5_0WIG/view?usp=sharing',
+    type: 'pdf',
+  },
 ];
+
 
 export const difficultyMap = {
   1: 'Iniciante',
