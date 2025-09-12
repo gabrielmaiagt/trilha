@@ -42,7 +42,7 @@ export const molds: Mold[] = [
         difficulty: 1,
         timeMin: 15,
         tags: ['Bônus'],
-        previewUrl: 'https://picsum.photos/seed/bonus4/400/300',
+        previewUrl: 'https://i.postimg.cc/rmfr6zTC/Captura-de-tela-2025-09-12-034645.png',
         fileUrl: 'https://drive.google.com/file/d/1SEXrBEPAkG1NOkqSnRwxyPh0SLKlXNAp/view?usp=sharing',
     },
     {
