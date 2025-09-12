@@ -7,8 +7,6 @@ import { cn } from '@/lib/utils';
 
 const navLinks = [
   { href: '/', label: 'Moldes' },
-  { href: '/bonus', label: 'Seus Moldes' },
-  { href: '/meu-pacote', label: 'Meu Pacote' },
 ];
 
 export default function Header() {
