@@ -47,7 +47,7 @@ export const molds: Mold[] = [
     },
     {
         id: 'entregavel-5',
-        title: 'Molde Bônus 5',
+        title: 'Moldes para Letras Maiusculas',
         categoryId: 'geral',
         difficulty: 1,
         timeMin: 15,
