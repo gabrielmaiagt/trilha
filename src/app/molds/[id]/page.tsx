@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation';
+import Link from 'next/link';
 import { molds } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Download } from 'lucide-react';
+import { Download, ArrowLeft } from 'lucide-react';
 
 type MoldDetailPageProps = {
   params: { id: string };
@@ -53,6 +54,14 @@ export default function MoldDetailPage({ params }: MoldDetailPageProps) {
   return (
     <div className="container max-w-5xl py-4 sm:py-6">
         <div className="space-y-4">
+            <div className="px-4 sm:px-0 mb-4">
+              <Button asChild variant="outline" className="mb-4">
+                <Link href="/">
+                  <ArrowLeft className="mr-2" />
+                  Voltar para todos os moldes
+                </Link>
+              </Button>
+            </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight lg:text-4xl px-4 sm:px-0">
             {mold.title}
           </h1>
