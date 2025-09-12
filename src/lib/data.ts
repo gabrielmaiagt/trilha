@@ -17,7 +17,7 @@ export const molds: Mold[] = [
     },
     {
         id: 'entregavel-2',
-        title: 'Molde Bônus 2',
+        title: 'Sua biblioteca completa de moldes para tricotin',
         categoryId: 'geral',
         difficulty: 1,
         timeMin: 15,
