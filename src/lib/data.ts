@@ -7,7 +7,7 @@ export const categories: Category[] = [
 export const molds: Mold[] = [
     {
         id: 'entregavel-1',
-        title: 'Molde Bônus 1',
+        title: 'Você + Criativa: Um Guia Prático para artesãs',
         categoryId: 'geral',
         difficulty: 1,
         timeMin: 15,
