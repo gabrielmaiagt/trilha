@@ -57,7 +57,7 @@ export const molds: Mold[] = [
     },
     {
         id: 'entregavel-6',
-        title: 'Molde Bônus 6',
+        title: 'Moldes de Letras',
         categoryId: 'geral',
         difficulty: 1,
         timeMin: 15,
