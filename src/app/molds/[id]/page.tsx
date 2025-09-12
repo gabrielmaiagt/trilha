@@ -55,10 +55,10 @@ export default function MoldDetailPage({ params }: MoldDetailPageProps) {
     <div className="container max-w-5xl py-4 sm:py-6">
         <div className="space-y-4">
             <div className="px-4 sm:px-0 mb-4">
-              <Button asChild variant="outline" className="mb-4">
+              <Button asChild variant="outline" size="sm" className="mb-4">
                 <Link href="/">
                   <ArrowLeft className="mr-2" />
-                  Voltar para todos os moldes
+                  Voltar
                 </Link>
               </Button>
             </div>
@@ -69,7 +69,7 @@ export default function MoldDetailPage({ params }: MoldDetailPageProps) {
             {embedUrl ? (
                 <iframe
                     src={embedUrl}
-                    className="h-full w-full sm:rounded-lg"
+                    className="h-full w-full rounded-lg"
                     allow="autoplay"
                 ></iframe>
             ) : (
@@ -79,7 +79,7 @@ export default function MoldDetailPage({ params }: MoldDetailPageProps) {
             )}
           </div>
           <div className="px-4 sm:px-0">
-            <Button asChild size="lg" className="w-full sm:w-auto">
+            <Button asChild size="lg" className="w-full">
                 <a href={downloadUrl} download>
                     <Download className="mr-2" />
                     Baixar Molde

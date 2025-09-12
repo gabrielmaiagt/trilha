@@ -7,7 +7,7 @@ export default function HomePage() {
 
   return (
     <div className="container max-w-5xl py-8">
-      <div className="text-center space-y-2 mb-8">
+      <div className="text-center space-y-2 mb-8 px-4 sm:px-0">
         <h1 className="text-3xl font-extrabold tracking-tight lg:text-4xl">
           Moldes de Tricotin para Imprimir
         </h1>

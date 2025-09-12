@@ -17,7 +17,7 @@ export default function Header() {
       <div className="container flex h-16 max-w-5xl items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
           <Sprout className="h-6 w-6 text-primary" />
-          <span className="hidden font-bold sm:inline-block">Tricotin Hub</span>
+          <span className="font-bold">Tricotin Hub</span>
         </Link>
 
         <nav className="hidden items-center gap-4 text-sm md:flex">

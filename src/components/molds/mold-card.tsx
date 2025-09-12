@@ -32,16 +32,14 @@ export default function MoldCard({ mold }: MoldCardProps) {
           </div>
         </CardHeader>
         <CardContent className="flex-grow p-4">
-          <CardTitle className="line-clamp-2 text-lg font-semibold group-hover:text-primary">
+          <CardTitle className="line-clamp-2 text-base font-semibold group-hover:text-primary">
             {mold.title}
           </CardTitle>
         </CardContent>
-        <CardFooter className="p-4 pt-0">
-          <Button asChild className="w-full">
-            <div>
+        <CardFooter className="p-4 pt-0 mt-auto">
+          <Button variant="outline" className="w-full">
               <Eye className="mr-2 h-4 w-4" />
               Ver Molde
-            </div>
           </Button>
         </CardFooter>
       </Link>
