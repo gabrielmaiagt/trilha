@@ -67,7 +67,7 @@ export const molds: Mold[] = [
     },
     {
         id: 'entregavel-7',
-        title: 'Molde Bônus 7',
+        title: 'Moldes de Letras Maiusculas e Minusculas',
         categoryId: 'geral',
         difficulty: 1,
         timeMin: 15,
