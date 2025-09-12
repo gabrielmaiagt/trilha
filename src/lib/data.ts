@@ -97,7 +97,7 @@ export const molds: Mold[] = [
     },
     {
         id: 'entregavel-10',
-        title: 'Molde Bônus 10',
+        title: 'Molde da Fauna',
         categoryId: 'geral',
         difficulty: 1,
         timeMin: 15,
