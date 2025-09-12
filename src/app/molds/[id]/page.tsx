@@ -35,16 +35,16 @@ export default function MoldDetailPage({ params }: MoldDetailPageProps) {
   const embedUrl = getEmbedUrl(mold.fileUrl);
 
   return (
-    <div className="container max-w-5xl py-4 sm:py-8">
+    <div className="container max-w-5xl py-4 sm:py-6">
         <div className="space-y-4">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight lg:text-4xl">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight lg:text-4xl px-4 sm:px-0">
             {mold.title}
           </h1>
-          <div className="aspect-[4/3] w-full rounded-lg border shadow-sm bg-gray-100">
+          <div className="w-full aspect-[4/5] sm:aspect-video rounded-lg border shadow-sm bg-gray-100">
             {embedUrl ? (
                 <iframe
                     src={embedUrl}
-                    className="h-full w-full rounded-lg"
+                    className="h-full w-full sm:rounded-lg"
                     allow="autoplay"
                 ></iframe>
             ) : (
