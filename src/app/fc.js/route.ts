@@ -212,7 +212,6 @@ export async function GET() {
 
 })();
   `;
-
   return new NextResponse(pixelScript, {
     headers: {
       'Content-Type': 'application/javascript; charset=utf-8',
