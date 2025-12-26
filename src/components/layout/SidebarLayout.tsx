@@ -3,30 +3,31 @@
 import {
   Sidebar,
   SidebarContent,
-  SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
-  SidebarInset,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
-  SidebarTrigger,
+  SidebarInset,
 } from '@/components/ui/sidebar';
-import { Home, Settings, BarChart3, LogOut, Package, UserCircle } from 'lucide-react';
+import { Settings, BarChart3, LogOut, Package, UserCircle, Rocket } from 'lucide-react';
 import { useAuth, useUser } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '../ui/button';
 import { signOut } from 'firebase/auth';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter, usePathname, useParams } from 'next/navigation';
 import { Skeleton } from '../ui/skeleton';
+import Link from 'next/link';
+
 
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const params = useParams();
+  const operationId = params.operationId as string;
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -39,14 +40,24 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
   };
 
   const isActive = (path: string) => {
-    return pathname.startsWith(path);
+    if(path.includes('[operationId]') && operationId) {
+        return pathname.startsWith(path.replace('[operationId]', operationId));
+    }
+    return pathname === path;
+  }
+
+  const getPath = (path: string) => {
+    if(path.includes('[operationId]')) {
+        return operationId ? path.replace('[operationId]', operationId) : '/app/operations';
+    }
+    return path;
   }
 
   return (
     <SidebarProvider>
       <Sidebar side="left" variant="sidebar" collapsible="icon">
         <SidebarHeader>
-          <div className="flex items-center gap-2 p-2">
+        <Link href="/app/operations" className="flex items-center gap-2 p-2">
             <svg
               className="size-6 shrink-0"
               viewBox="0 0 81 91"
@@ -96,7 +107,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
               </defs>
             </svg>
             <span className="text-lg font-semibold">FunnelControl</span>
-          </div>
+          </Link>
         </SidebarHeader>
 
         <SidebarContent className="p-2">
@@ -104,7 +115,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             <SidebarMenuItem>
               <SidebarMenuButton
                 tooltip="Operações"
-                isActive={isActive('/app/operations')}
+                isActive={isActive('/app/operations') && !operationId}
                 onClick={() => router.push('/app/operations')}
               >
                 <Package />
@@ -112,19 +123,40 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
               </SidebarMenuButton>
             </SidebarMenuItem>
             
-            <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Dashboard" isActive={isActive('/app/dashboard')}>
-                <BarChart3 />
-                <span>Dashboard</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-
-            <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Configurações" isActive={isActive('/app/settings')}>
-                <Settings />
-                <span>Configurações</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            {operationId && (
+                <>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton 
+                            tooltip="Onboarding" 
+                            isActive={isActive('/app/onboarding/[operationId]')}
+                            onClick={() => router.push(getPath('/app/onboarding/[operationId]'))}
+                        >
+                            <Rocket />
+                            <span>Onboarding</span>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton 
+                            tooltip="Dashboard" 
+                            isActive={isActive('/app/operations/[operationId]')}
+                            onClick={() => router.push(getPath('/app/operations/[operationId]'))}
+                        >
+                            <BarChart3 />
+                            <span>Dashboard</span>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton 
+                            tooltip="Configurações" 
+                            isActive={isActive('/app/operations/[operationId]/settings')}
+                            onClick={() => router.push(getPath('/app/operations/[operationId]/settings'))}
+                        >
+                            <Settings />
+                            <span>Configurações</span>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                </>
+            )}
           </SidebarMenu>
         </SidebarContent>
 
@@ -137,7 +169,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                            <Skeleton className="size-8 rounded-full" />
                         ) : (
                            <Avatar className="size-8">
-                           <AvatarImage src={user?.photoURL || ''} alt="User avatar" />
+                           <AvatarImage src={user?.photoURL || ''} alt="Avatar do usuário" />
                            <AvatarFallback>{getInitials(user?.displayName || user?.email)}</AvatarFallback>
                            </Avatar>
                         )}

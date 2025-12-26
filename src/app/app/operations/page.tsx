@@ -4,10 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useCollection, useFirestore, useUser } from '@/firebase';
-import { collection, addDoc, serverTimestamp, doc } from 'firebase/firestore';
-import { PlusCircle, Loader2, LayoutTemplate, Link as LinkIcon } from 'lucide-react';
+import { collection, addDoc, serverTimestamp, doc, setDoc } from 'firebase/firestore';
+import { PlusCircle, Loader2, LayoutTemplate, Link as LinkIcon, Settings, BarChart3 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -16,10 +15,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { setDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { useMemoFirebase } from '@/firebase/provider';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { toast } from '@/hooks/use-toast';
 
 const operationSchema = z.object({
   name: z.string().min(1, 'O nome é obrigatório.'),
@@ -30,8 +30,8 @@ const operationSchema = z.object({
 type OperationFormValues = z.infer<typeof operationSchema>;
 
 const templates = [
-  { id: 'lp', name: 'LP (Multi-página)' },
-  { id: 'vsl', name: 'VSL (Página única)' },
+  { id: 'lp', name: 'LP (multi-página)' },
+  { id: 'vsl', name: 'VSL (página única)' },
   { id: 'quiz', name: 'Quiz / Gamificado' },
   { id: 'multistep', name: 'Multi-step (mesma URL)' },
   { id: 'custom', name: 'Custom (do zero)' },
@@ -63,8 +63,43 @@ export default function OperationsPage() {
     formState: { isSubmitting },
   } = form;
 
+  const getTemplateSteps = (template: string) => {
+    switch (template) {
+      case 'lp':
+        return [
+          { id: crypto.randomUUID(), order: 1, name: 'Landing Page', stepSlug: 'lp', matchType: 'URL', matchValue: '/' },
+          { id: crypto.randomUUID(), order: 2, name: 'Checkout', stepSlug: 'checkout', matchType: 'URL', matchValue: '/checkout' },
+          { id: crypto.randomUUID(), order: 3, name: 'Obrigado', stepSlug: 'obrigado', matchType: 'URL', matchValue: '/obrigado' },
+        ];
+      case 'vsl':
+        return [
+          { id: crypto.randomUUID(), order: 1, name: 'VSL', stepSlug: 'vsl', matchType: 'URL', matchValue: '/' },
+          { id: crypto.randomUUID(), order: 2, name: 'CTA Click', stepSlug: 'cta', matchType: 'EVENT', matchValue: 'cta_click' },
+          { id: crypto.randomUUID(), order: 3, name: 'Purchase', stepSlug: 'purchase', matchType: 'EVENT', matchValue: 'purchase' },
+        ];
+      case 'quiz':
+        return [
+            { id: crypto.randomUUID(), order: 1, name: 'Visita Quiz', stepSlug: 'quiz-start', matchType: 'URL', matchValue: '/quiz' },
+            { id: crypto.randomUUID(), order: 2, name: 'Pergunta 1', stepSlug: 'q1', matchType: 'STEP_SLUG', matchValue: 'q1' },
+            { id: crypto.randomUUID(), order: 3, name: 'Pergunta 2', stepSlug: 'q2', matchType: 'STEP_SLUG', matchValue: 'q2' },
+            { id: crypto.randomUUID(), order: 4, name: 'Resultado', stepSlug: 'result', matchType: 'STEP_SLUG', matchValue: 'result' },
+            { id: crypto.randomUUID(), order: 5, name: 'Compra', stepSlug: 'purchase', matchType: 'EVENT', matchValue: 'purchase' },
+        ];
+      case 'multistep':
+        return [
+            { id: crypto.randomUUID(), order: 1, name: 'Formulário', stepSlug: 'form-start', matchType: 'URL', matchValue: '/form' },
+            { id: crypto.randomUUID(), order: 2, name: 'Etapa 1', stepSlug: 's1', matchType: 'STEP_SLUG', matchValue: 's1' },
+            { id: crypto.randomUUID(), order: 3, name: 'Etapa 2', stepSlug: 's2', matchType: 'STEP_SLUG', matchValue: 's2' },
+            { id: crypto.randomUUID(), order: 4, name: 'Finalizado', stepSlug: 'done', matchType: 'STEP_SLUG', matchValue: 'done' },
+        ];
+      default:
+        return [];
+    }
+  };
+
+
   const onSubmit: SubmitHandler<OperationFormValues> = async (values) => {
-    if (!user) return;
+    if (!user || !firestore) return;
 
     try {
       const publicKey = `fc_pk_${crypto.randomUUID()}`;
@@ -82,27 +117,36 @@ export default function OperationsPage() {
         timezone: 'America/Sao_Paulo',
         currency: 'BRL',
         publicKey: publicKey,
-        steps: [],
+        steps: getTemplateSteps(values.template),
         config: {},
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
       
-      await setDoc(newOperationRef, operationData);
+      setDocumentNonBlocking(newOperationRef, operationData, {});
       
       const publicKeyRef = doc(firestore, `publicKeys/${publicKey}`);
-      await setDoc(publicKeyRef, {
+      setDocumentNonBlocking(publicKeyRef, {
         ownerId: user.uid,
         operationId: operationId,
         createdAt: serverTimestamp(),
-      });
+      }, {});
       
+      toast({
+        title: "Operação criada com sucesso!",
+        description: "Agora vamos configurar seu funil.",
+      });
+
       setIsDialogOpen(false);
       form.reset();
       router.push(`/app/onboarding/${operationId}`);
     } catch (error) {
       console.error('Erro ao criar operação:', error);
-      // Aqui você pode adicionar um toast de erro
+      toast({
+        variant: "destructive",
+        title: "Erro ao criar operação",
+        description: "Ocorreu um erro inesperado. Tente novamente.",
+      });
     }
   };
 
@@ -149,10 +193,16 @@ export default function OperationsPage() {
               </CardContent>
               <CardFooter className="flex justify-end gap-2">
                 <Button variant="outline" asChild>
-                  <Link href={`/app/operations/${op.id}/settings`}>Configurar</Link>
+                  <Link href={`/app/operations/${op.id}/settings`}>
+                    <Settings className="mr-2 h-4 w-4" />
+                    Configurar
+                  </Link>
                 </Button>
                 <Button asChild className="bg-primary/90 hover:bg-primary text-primary-foreground">
-                  <Link href={`/app/operations/${op.id}`}>Abrir Dashboard</Link>
+                  <Link href={`/app/operations/${op.id}`}>
+                    <BarChart3 className="mr-2 h-4 w-4" />
+                    Dashboard
+                  </Link>
                 </Button>
               </CardFooter>
             </Card>
@@ -178,15 +228,17 @@ export default function OperationsPage() {
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-      <main className="p-4 sm:p-6 lg:p-8">
+      <main className="flex-1 p-4 sm:p-6 lg:p-8">
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold tracking-tight">Operações</h1>
-          <DialogTrigger asChild>
-            <Button>
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Nova Operação
-            </Button>
-          </DialogTrigger>
+          {operations && operations.length > 0 && (
+            <DialogTrigger asChild>
+              <Button>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Nova Operação
+              </Button>
+            </DialogTrigger>
+          )}
         </div>
         
         {renderContent()}
@@ -200,7 +252,7 @@ export default function OperationsPage() {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
             <FormField
               control={form.control}
               name="name"
@@ -251,7 +303,7 @@ export default function OperationsPage() {
                 </FormItem>
               )}
             />
-            <div className="flex justify-end">
+            <div className="flex justify-end pt-4">
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {isSubmitting ? 'Criando...' : 'Criar e Continuar'}
