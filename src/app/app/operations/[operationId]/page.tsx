@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { DateRange } from 'react-day-picker';
 import { subDays, format } from 'date-fns';
-import { BarChart3, Users, Wallet, ShoppingCart, Loader2, ArrowRight, TrendingDown, TrendingUp, DollarSign, LineChart } from 'lucide-react';
+import { BarChart3, Users, Wallet, ShoppingCart, Loader2, ArrowRight, TrendingDown, TrendingUp, DollarSign, LineChart, Megaphone } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ResponsiveContainer, BarChart, XAxis, YAxis, Tooltip, Bar, LineChart as RechartsLineChart, Line, CartesianGrid } from 'recharts';
@@ -27,7 +27,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Label } from '@/components/ui/label';
 
 type Step = {
     id: string;
@@ -63,6 +64,14 @@ type ManualRevenue = {
     amountCents: number;
     note?: string;
 }
+
+type UtmReportData = {
+    campaign: string;
+    visitors: number;
+    sales: number;
+    conversionRate: number;
+    revenue: number;
+};
 
 const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
@@ -159,7 +168,8 @@ export default function OperationDashboardPage() {
     const [adSpend, setAdSpend] = useState<AdSpend[]>([]);
     const [manualRevenue, setManualRevenue] = useState<ManualRevenue[]>([]);
     const [events, setEvents] = useState<any[]>([]);
-    const [isStatsLoading, setIsStatsLoading] = useState(true);
+    const [utmReport, setUtmReport] = useState<UtmReportData[]>([]);
+    const [isDataLoading, setIsDataLoading] = useState(true);
     const { toast } = useToast();
     const [newSpend, setNewSpend] = useState({ day: format(new Date(), 'yyyy-MM-dd'), amountCents: 0, note: '' });
 
@@ -177,7 +187,7 @@ export default function OperationDashboardPage() {
 
     const fetchAllData = useCallback(async () => {
         if (!operationRef || !dateRange?.from || !dateRange?.to) return;
-        setIsStatsLoading(true);
+        setIsDataLoading(true);
     
         const startDate = format(dateRange.from, 'yyyy-MM-dd');
         const endDate = format(dateRange.to, 'yyyy-MM-dd');
@@ -208,13 +218,26 @@ export default function OperationDashboardPage() {
                 const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                 c.setter(data as any);
             }));
+
+            // Fetch UTM report
+            const from = dateRange.from.toISOString();
+            const to = dateRange.to.toISOString();
+            const response = await fetch(`/api/report/utm?operationId=${operationId}&from=${from}&to=${to}`);
+            if (response.ok) {
+                const reportData = await response.json();
+                setUtmReport(reportData);
+            } else {
+                console.error("Failed to fetch UTM report");
+                setUtmReport([]);
+            }
+
         } catch (error) {
             console.error("Error fetching data:", error);
             toast({ variant: "destructive", title: "Erro ao buscar dados", description: "Não foi possível carregar os dados para este período." });
         } finally {
-            setIsStatsLoading(false);
+            setIsDataLoading(false);
         }
-    }, [operationRef, dateRange, toast]);
+    }, [operationRef, dateRange, toast, operationId]);
 
     useEffect(() => {
         fetchAllData();
@@ -343,7 +366,7 @@ export default function OperationDashboardPage() {
                 </div>
             </div>
 
-            {isStatsLoading ? (
+            {isDataLoading ? (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <Skeleton className="h-32" />
                     <Skeleton className="h-32" />
@@ -399,9 +422,10 @@ export default function OperationDashboardPage() {
             
             <div className="mt-8">
               <Tabs defaultValue="funnel">
-                  <TabsList className="grid w-full grid-cols-5">
+                  <TabsList className="grid w-full grid-cols-6">
                       <TabsTrigger value="funnel">Funil</TabsTrigger>
                       <TabsTrigger value="charts">Gráficos</TabsTrigger>
+                      <TabsTrigger value="campaigns">Campanhas</TabsTrigger>
                       <TabsTrigger value="behavior">Comportamento</TabsTrigger>
                       <TabsTrigger value="finance">Financeiro</TabsTrigger>
                       <TabsTrigger value="events">Eventos</TabsTrigger>
@@ -412,7 +436,7 @@ export default function OperationDashboardPage() {
                             <CardTitle>Etapas do Funil</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            {isStatsLoading ? (
+                            {isDataLoading ? (
                                 <div className="flex items-center justify-center p-10">
                                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                                 </div>
@@ -429,7 +453,7 @@ export default function OperationDashboardPage() {
                             <CardDescription>Faturamento por dia no período selecionado.</CardDescription>
                         </CardHeader>
                         <CardContent className="h-[350px]">
-                           {isStatsLoading ? <Skeleton className="w-full h-full" /> : (
+                           {isDataLoading ? <Skeleton className="w-full h-full" /> : (
                             <ResponsiveContainer width="100%" height="100%">
                                 <RechartsLineChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -443,13 +467,56 @@ export default function OperationDashboardPage() {
                         </CardContent>
                     </Card>
                   </TabsContent>
+                  <TabsContent value="campaigns" className="mt-4">
+                    <Card className="bg-card/50 border-border">
+                        <CardHeader>
+                            <CardTitle>Performance por Campanha</CardTitle>
+                            <CardDescription>Desempenho agregado por `utm_campaign` no período.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {isDataLoading ? <Skeleton className="h-64" /> : (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Campanha</TableHead>
+                                            <TableHead className="text-right">Visitantes</TableHead>
+                                            <TableHead className="text-right">Vendas</TableHead>
+                                            <TableHead className="text-right">Conv. (%)</TableHead>
+                                            <TableHead className="text-right">Faturamento</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {utmReport.length > 0 ? utmReport.map(row => (
+                                            <TableRow key={row.campaign}>
+                                                <TableCell className="font-medium flex items-center gap-2">
+                                                   <Megaphone className="h-4 w-4 text-muted-foreground"/>
+                                                   {row.campaign || '(not set)'}
+                                                </TableCell>
+                                                <TableCell className="text-right">{row.visitors.toLocaleString('pt-BR')}</TableCell>
+                                                <TableCell className="text-right">{row.sales.toLocaleString('pt-BR')}</TableCell>
+                                                <TableCell className="text-right">{row.conversionRate.toFixed(2)}%</TableCell>
+                                                <TableCell className="text-right">{formatCurrency(row.revenue)}</TableCell>
+                                            </TableRow>
+                                        )) : (
+                                            <TableRow>
+                                                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                                                    Nenhum dado de campanha encontrado para este período.
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            )}
+                        </CardContent>
+                    </Card>
+                  </TabsContent>
                   <TabsContent value="behavior" className="mt-4 grid gap-4 md:grid-cols-2">
                     <Card className="bg-card/50 border-border">
                         <CardHeader>
                             <CardTitle>Profundidade de Scroll</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            {isStatsLoading ? <Skeleton className="h-64"/> : (
+                            {isDataLoading ? <Skeleton className="h-64"/> : (
                                 <ScrollArea className="h-64">
                                 <Table>
                                     <TableHeader>
@@ -462,7 +529,7 @@ export default function OperationDashboardPage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                    {Object.entries(scrollData).map(([path, depths]) => (
+                                    {Object.keys(scrollData).length > 0 ? Object.entries(scrollData).map(([path, depths]) => (
                                         <TableRow key={path}>
                                             <TableCell className="font-medium">{path}</TableCell>
                                             <TableCell className="text-right">{(depths['25'] || 0).toLocaleString()}</TableCell>
@@ -470,7 +537,13 @@ export default function OperationDashboardPage() {
                                             <TableCell className="text-right">{(depths['75'] || 0).toLocaleString()}</TableCell>
                                             <TableCell className="text-right">{(depths['90'] || 0).toLocaleString()}</TableCell>
                                         </TableRow>
-                                    ))}
+                                    )) : (
+                                        <TableRow>
+                                            <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                                                Nenhum dado de scroll encontrado.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
                                     </TableBody>
                                 </Table>
                                 </ScrollArea>
@@ -482,7 +555,7 @@ export default function OperationDashboardPage() {
                             <CardTitle>Cliques em FAQs</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            {isStatsLoading ? <Skeleton className="h-64"/> : (
+                            {isDataLoading ? <Skeleton className="h-64"/> : (
                                 <ScrollArea className="h-64">
                                 <Table>
                                     <TableHeader>
@@ -492,12 +565,18 @@ export default function OperationDashboardPage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                    {faqData.map(([label, count]) => (
+                                    {faqData.length > 0 ? faqData.map(([label, count]) => (
                                         <TableRow key={label}>
                                             <TableCell className="font-medium">{label}</TableCell>
                                             <TableCell className="text-right">{count.toLocaleString()}</TableCell>
                                         </TableRow>
-                                    ))}
+                                    )) : (
+                                        <TableRow>
+                                            <TableCell colSpan={2} className="h-24 text-center text-muted-foreground">
+                                                Nenhum clique em FAQ encontrado.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
                                     </TableBody>
                                 </Table>
                                 </ScrollArea>
@@ -534,7 +613,7 @@ export default function OperationDashboardPage() {
                             <CardDescription>{formatCurrency(totalAdSpend)}</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {isStatsLoading ? <Skeleton className="h-64"/> : (
+                            {isDataLoading ? <Skeleton className="h-64"/> : (
                                 <ScrollArea className="h-64">
                                 <Table>
                                     <TableHeader>
@@ -545,13 +624,19 @@ export default function OperationDashboardPage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                    {adSpend.map((item) => (
+                                    {adSpend.length > 0 ? adSpend.map((item) => (
                                         <TableRow key={item.id}>
                                             <TableCell>{format(new Date(item.day), 'dd/MM/yyyy')}</TableCell>
                                             <TableCell>{item.note}</TableCell>
                                             <TableCell className="text-right">{formatCurrency(item.amountCents)}</TableCell>
                                         </TableRow>
-                                    ))}
+                                    )) : (
+                                        <TableRow>
+                                            <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+                                                Nenhum gasto adicionado no período.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
                                     </TableBody>
                                 </Table>
                                 </ScrollArea>
@@ -565,7 +650,7 @@ export default function OperationDashboardPage() {
                             <CardTitle>Eventos Recentes</CardTitle>
                         </CardHeader>
                         <CardContent className="h-[400px]">
-                           {isStatsLoading ? <Skeleton className="w-full h-full" /> : (
+                           {isDataLoading ? <Skeleton className="w-full h-full" /> : (
                             <ScrollArea className="h-full">
                             <Table>
                                 <TableHeader>
@@ -577,7 +662,7 @@ export default function OperationDashboardPage() {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {events.map(event => (
+                                    {events.length > 0 ? events.map(event => (
                                         <TableRow key={event.id}>
                                             <TableCell><Badge variant="outline">{event.type}</Badge></TableCell>
                                             <TableCell className="font-mono text-xs">{event.path}</TableCell>
@@ -586,7 +671,13 @@ export default function OperationDashboardPage() {
                                                 {event.ts ? format(event.ts.toDate(), 'HH:mm:ss') : '--'}
                                             </TableCell>
                                         </TableRow>
-                                    ))}
+                                    )) : (
+                                        <TableRow>
+                                            <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                                                Nenhum evento recente.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
                                 </TableBody>
                             </Table>
                             </ScrollArea>
