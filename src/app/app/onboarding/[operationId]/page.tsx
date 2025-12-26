@@ -9,10 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { ArrowLeft, ArrowRight, CheckCircle, Copy, Loader2, Rocket, Settings, BarChart3 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { useMemoFirebase } from '@/firebase/provider';
 import Link from 'next/link';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 type Operation = {
     name: string;
@@ -128,7 +128,7 @@ export default function OnboardingPage() {
   const prevStep = () => setCurrentStep((prev) => Math.max(prev - 1, 1));
 
   const pixelScript = `<script src="${typeof window !== 'undefined' ? window.location.origin : ''}/fc.js" data-fc-key="${operation?.publicKey}"></script>`;
-
+  
   const nextScript = `import Script from 'next/script'
 
 <Script 
@@ -136,6 +136,7 @@ export default function OnboardingPage() {
   data-fc-key="${operation?.publicKey}"
   strategy="afterInteractive"
 />`;
+
 
   if(isLoadingOperation || !operation) {
     return (
@@ -172,26 +173,42 @@ export default function OnboardingPage() {
           <CardContent>
             {currentStep === 1 && (
               <div>
-                <p className="text-muted-foreground mb-4">Copie e cole o snippet abaixo no seu site. Ele deve estar presente em todas as páginas do seu funil.</p>
-                <Tabs defaultValue="html">
-                    <TabsList>
-                        <TabsTrigger value="html">HTML</TabsTrigger>
-                        <TabsTrigger value="nextjs">Next.js</TabsTrigger>
-                        <TabsTrigger value="gtm">GTM</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="html">
-                        <p className="text-sm text-muted-foreground my-2">Cole este código antes do fechamento da tag `&lt;/head&gt;` no seu arquivo HTML.</p>
-                        <CodeSnippet content={pixelScript} />
-                    </TabsContent>
-                    <TabsContent value="nextjs">
-                         <p className="text-sm text-muted-foreground my-2">Use o componente `Script` do Next.js no seu `layout.tsx` principal.</p>
-                        <CodeSnippet content={nextScript} />
-                    </TabsContent>
-                    <TabsContent value="gtm">
-                         <p className="text-sm text-muted-foreground my-2">Crie uma nova Tag "HTML Personalizado" no Google Tag Manager e cole o snippet abaixo. Acione em todas as visualizações de página.</p>
-                        <CodeSnippet content={pixelScript} />
-                    </TabsContent>
-                </Tabs>
+                <p className="text-muted-foreground mb-4">
+                  1. Copie o código abaixo.
+                </p>
+                <CodeSnippet content={pixelScript} />
+
+                <p className="text-muted-foreground mt-6 mb-4">
+                  2. Cole o código no seu site. Se não souber como, veja as instruções abaixo.
+                </p>
+
+                <Accordion type="single" collapsible className="w-full">
+                  <AccordionItem value="item-1">
+                    <AccordionTrigger>Como instalar em HTML, WordPress, ou outras plataformas?</AccordionTrigger>
+                    <AccordionContent>
+                      <p className="text-sm text-muted-foreground">
+                        Cole o snippet de código que você copiou o mais alto possível dentro da tag `&lt;head&gt;` do seu site. Ele deve estar presente em todas as páginas que você deseja rastrear.
+                      </p>
+                    </AccordionContent>
+                  </AccordionItem>
+                  <AccordionItem value="item-2">
+                    <AccordionTrigger>Como instalar em um site Next.js?</AccordionTrigger>
+                    <AccordionContent>
+                       <p className="text-sm text-muted-foreground mb-2">
+                        Use o componente `Script` do Next.js no seu arquivo de layout principal (geralmente `src/app/layout.tsx`).
+                       </p>
+                       <CodeSnippet content={nextScript} />
+                    </AccordionContent>
+                  </AccordionItem>
+                  <AccordionItem value="item-3">
+                    <AccordionTrigger>Como instalar usando o Google Tag Manager (GTM)?</AccordionTrigger>
+                    <AccordionContent>
+                      <p className="text-sm text-muted-foreground">
+                        No GTM, crie uma nova Tag do tipo "HTML Personalizado". Cole o snippet de código que você copiou no campo de HTML. Configure o acionador (Trigger) para "Todas as Páginas" (All Pages). Salve e publique.
+                      </p>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
               </div>
             )}
             {currentStep === 2 && (
