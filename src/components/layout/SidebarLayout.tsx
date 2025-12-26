@@ -10,7 +10,7 @@ import {
   SidebarProvider,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { Settings, BarChart3, LogOut, Package, UserCircle, Rocket, Shield } from 'lucide-react';
+import { Settings, BarChart3, LogOut, Package, UserCircle, Rocket, Shield, Wrench } from 'lucide-react';
 import { useAuth, useUser } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -49,7 +49,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
         }
         return pathname.startsWith(path.replace('[operationId]', operationId));
     }
-    return pathname === path;
+    return pathname.startsWith(path);
   }
 
   const getPath = (path: string) => {
@@ -167,16 +167,28 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                 </>
             )}
              {isAdmin && (
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  tooltip="Admin"
-                  isActive={isActive('/app/admin')}
-                  onClick={() => router.push('/app/admin')}
-                >
-                  <Shield />
-                  <span>Admin</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    tooltip="Painel Admin"
+                    isActive={isActive('/app/admin') && !isActive('/app/admin/tools')}
+                    onClick={() => router.push('/app/admin')}
+                  >
+                    <Shield />
+                    <span>Visão Geral</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    tooltip="Ferramentas Admin"
+                    isActive={isActive('/app/admin/tools')}
+                    onClick={() => router.push('/app/admin/tools')}
+                  >
+                    <Wrench />
+                    <span>Ferramentas</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </>
             )}
           </SidebarMenu>
         </SidebarContent>
