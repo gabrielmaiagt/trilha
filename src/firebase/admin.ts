@@ -1,5 +1,9 @@
-import { initializeApp, getApps, App, getApp as getAdminApp } from 'firebase-admin/app';
+import { initializeApp, getApps, App, getAdminApp } from 'firebase-admin/app';
 import { credential } from 'firebase-admin';
+import { config } from 'dotenv';
+
+// Carrega as variáveis de ambiente do arquivo .env
+config();
 
 // This function initializes the Firebase Admin SDK.
 // It ensures that initialization only happens once.
@@ -21,7 +25,7 @@ export function initializeAdminApp() {
   try {
     const serviceAccountString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
     if (!serviceAccountString) {
-      throw new Error("FIREBASE_SERVICE_ACCOUNT_KEY environment variable not set. API routes will not work.");
+      throw new Error("FIREBASE_SERVICE_ACCOUNT_KEY environment variable not set. API routes will not work locally. Please add it to your .env file.");
     }
     const serviceAccount = JSON.parse(serviceAccountString);
     initializeApp({
