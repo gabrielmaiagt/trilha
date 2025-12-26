@@ -1,23 +1,34 @@
-import { initializeApp, getApps, App } from 'firebase-admin/app';
+import { initializeApp, getApps, App, getApp as getAdminApp } from 'firebase-admin/app';
 import { credential } from 'firebase-admin';
 
-let adminApp: App;
-
+// This function initializes the Firebase Admin SDK.
+// It ensures that initialization only happens once.
 export function initializeAdminApp() {
+  // If the admin app is already initialized, just return.
   if (getApps().some(app => app.name === 'admin')) {
     return;
   }
 
-  // Check for environment variables for Vercel/Firebase App Hosting
+  // When deployed to Firebase App Hosting, environment variables are automatically set.
+  // The SDK can initialize without explicit credentials.
   if (process.env.FIREBASE_CONFIG && process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-    adminApp = initializeApp(undefined, 'admin');
-  } else {
-    // Fallback for local development
-    const serviceAccount = JSON.parse(
-      process.env.FIREBASE_SERVICE_ACCOUNT_KEY as string
-    );
-    adminApp = initializeApp({
+    initializeApp(undefined, 'admin');
+    return;
+  }
+
+  // For local development, it falls back to using the service account key
+  // from the environment variables.
+  try {
+    const serviceAccountString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+    if (!serviceAccountString) {
+      throw new Error("FIREBASE_SERVICE_ACCOUNT_KEY environment variable not set. API routes will not work.");
+    }
+    const serviceAccount = JSON.parse(serviceAccountString);
+    initializeApp({
       credential: credential.cert(serviceAccount)
     }, 'admin');
+  } catch (error) {
+    console.error("Failed to initialize Firebase Admin SDK:", error);
+    // This will cause API routes that use the admin SDK to fail.
   }
 }
