@@ -48,7 +48,7 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-sm border-border bg-card shadow-2xl">
+      <Card className="w-full max-w-sm border-border/50 bg-card/80 shadow-2xl backdrop-blur-sm">
         <CardHeader>
           <CardTitle className="text-2xl">Entrar</CardTitle>
           <CardDescription>
@@ -87,7 +87,7 @@ export default function LoginPage() {
         <CardFooter className="flex justify-center text-sm">
           <p>
             Não tem uma conta?{' '}
-            <Link href="/signup" className="underline text-[#38BDF8]">
+            <Link href="/signup" className="underline text-primary">
               Criar conta
             </Link>
           </p>

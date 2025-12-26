@@ -54,7 +54,7 @@ export default function SignUpPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-sm border-border bg-card shadow-2xl">
+      <Card className="w-full max-w-sm border-border/50 bg-card/80 shadow-2xl backdrop-blur-sm">
         <CardHeader>
           <CardTitle className="text-2xl">Criar Conta</CardTitle>
           <CardDescription>
@@ -94,7 +94,7 @@ export default function SignUpPage() {
         <CardFooter className="flex justify-center text-sm">
           <p>
             Já tem uma conta?{' '}
-            <Link href="/login" className="underline text-[#38BDF8]">
+            <Link href="/login" className="underline text-primary">
               Entrar
             </Link>
           </p>

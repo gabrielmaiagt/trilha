@@ -67,53 +67,22 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
       <Sidebar side="left" variant="sidebar" collapsible="icon">
         <SidebarHeader>
         <Link href="/app/operations" className="flex items-center gap-2 p-2">
-            <svg
-              className="size-6 shrink-0"
-              viewBox="0 0 81 91"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
+            <svg 
+                width="28" 
+                height="28" 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                xmlns="http://www.w3.org/2000/svg"
             >
-              <path
-                d="M40.5 0L81 22.75V68.25L40.5 91L0 68.25V22.75L40.5 0Z"
-                fill="url(#paint0_linear_14_30)"
-              ></path>
-              <path
-                d="M60.75 33.8249L40.5 45.2166L20.25 33.8249"
-                stroke="white"
-                strokeOpacity="0.75"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              ></path>
-              <path
-                d="M40.5 91V45.5"
-                stroke="white"
-                strokeOpacity="0.75"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              ></path>
-              <path
-                d="M81 22.75L40.5 45.5"
-                stroke="white"
-                strokeOpacity="0.75"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              ></path>
-              <defs>
-                <linearGradient
-                  id="paint0_linear_14_30"
-                  x1="40.5"
-                  y1="0"
-                  x2="40.5"
-                  y2="91"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop stopColor="#38BDF8"></stop>
-                  <stop offset="1" stopColor="#38BDF8" stopOpacity="0.5"></stop>
-                </linearGradient>
-              </defs>
+                <defs>
+                    <linearGradient id="logo-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style={{stopColor: 'hsl(var(--primary))', stopOpacity: 1}} />
+                        <stop offset="100%" style={{stopColor: 'hsl(280, 100%, 60%)', stopOpacity: 1}} />
+                    </linearGradient>
+                </defs>
+                <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="url(#logo-gradient)" strokeWidth="1.5" strokeLinejoin="round"/>
+                <path d="M2 7L12 12L22 7" stroke="url(#logo-gradient)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M12 12V22" stroke="url(#logo-gradient)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
             <span className="text-lg font-semibold">FunnelControl</span>
           </Link>

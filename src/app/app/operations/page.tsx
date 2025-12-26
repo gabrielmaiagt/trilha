@@ -144,7 +144,7 @@ export default function OperationsPage() {
       return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {operations.map((op) => (
-            <Card key={op.id} className="bg-card/五十 border-border shadow-lg flex flex-col hover:border-accent transition-all duration-200">
+            <Card key={op.id} className="gradient-border-card flex flex-col">
               <CardHeader>
                 <CardTitle className="truncate text-xl">{op.name}</CardTitle>
                 <CardDescription className="flex items-center gap-2 text-muted-foreground truncate">
@@ -153,7 +153,7 @@ export default function OperationsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex-grow">
-                 <Badge variant="outline" className="flex items-center gap-2 w-fit">
+                 <Badge variant="secondary" className="flex items-center gap-2 w-fit">
                     <LayoutTemplate className="size-3" />
                     {templates.find(t => t.id === op.template)?.name || op.template}
                  </Badge>
@@ -165,7 +165,7 @@ export default function OperationsPage() {
                     Configurar
                   </Link>
                 </Button>
-                <Button asChild className="bg-primary/90 hover:bg-primary text-primary-foreground">
+                <Button asChild>
                   <Link href={`/app/operations/${op.id}`}>
                     <BarChart3 className="mr-2 h-4 w-4" />
                     Dashboard
@@ -211,7 +211,7 @@ export default function OperationsPage() {
         {renderContent()}
       </main>
 
-      <DialogContent className="sm:max-w-[525px] bg-card border-border">
+      <DialogContent className="sm:max-w-[525px] bg-card/80 border-border backdrop-blur-sm">
         <DialogHeader>
           <DialogTitle className="text-xl">Criar nova operação</DialogTitle>
           <DialogDescription>
