@@ -41,23 +41,17 @@ const getTemplateSteps = (template: string, db: ReturnType<typeof getFirestore>)
 };
 
 export async function POST(req: NextRequest) {
-    try {
-        initializeAdminApp();
-        const db = getFirestore();
-        const auth = getAuth();
+    initializeAdminApp();
+    const db = getFirestore();
+    const auth = getAuth();
         
-        const authToken = req.headers.get('authorization')?.split('Bearer ')[1];
-        if (!authToken) {
-            return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-        }
+    const authToken = req.headers.get('authorization')?.split('Bearer ')[1];
+    if (!authToken) {
+        return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    }
 
-        let decodedToken;
-        try {
-            decodedToken = await auth.verifyIdToken(authToken);
-        } catch (error) {
-            console.error('API Error - Token Verification:', error);
-            return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-        }
+    try {
+        const decodedToken = await auth.verifyIdToken(authToken);
         const userId = decodedToken.uid;
 
         const { name, domain, template } = await req.json();
@@ -67,12 +61,14 @@ export async function POST(req: NextRequest) {
         }
 
         // Generate references and IDs first
-        const publicKeyRef = db.collection('publicKeys').doc();
-        const publicKey = `fc_pk_${publicKeyRef.id}`;
-        
         const operationCollection = db.collection(`users/${userId}/operations`);
         const newOperationRef = operationCollection.doc();
         const operationId = newOperationRef.id;
+        
+        // Generate a unique ID for the public key document itself
+        const publicKeyId = db.collection('publicKeys').doc().id;
+        const publicKey = `fc_pk_${publicKeyId}`;
+        const publicKeyRef = db.collection('publicKeys').doc(publicKey);
 
         const operationData = {
             operationId: operationId,
@@ -90,7 +86,7 @@ export async function POST(req: NextRequest) {
         };
 
         const publicKeyData = {
-            publicKey, // Store the full key string
+            publicKey,
             ownerId: userId,
             operationId: operationId,
             createdAt: serverTimestamp(),
