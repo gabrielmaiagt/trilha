@@ -6,11 +6,11 @@ import { getAuth } from 'firebase-admin/auth';
 import { initializeAdminApp } from '@/firebase/admin';
 
 // Initialize Firebase Admin SDK
-initializeAdminApp();
-const db = getFirestore();
-const auth = getAuth();
+// initializeAdminApp(); - Moved initialization to inside the function
+// const db = getFirestore(); - Moved initialization to inside the function
+// const auth = getAuth(); - Moved initialization to inside the function
 
-const getTemplateSteps = (template: string) => {
+const getTemplateSteps = (template: string, db: ReturnType<typeof getFirestore>) => {
     const randomId = () => db.collection('id').doc().id;
     switch (template) {
         case 'lp':
@@ -46,6 +46,10 @@ const getTemplateSteps = (template: string) => {
 };
 
 export async function POST(req: NextRequest) {
+    initializeAdminApp();
+    const db = getFirestore();
+    const auth = getAuth();
+    
     const authToken = req.headers.get('authorization')?.split('Bearer ')[1];
     if (!authToken) {
         return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
@@ -81,7 +85,7 @@ export async function POST(req: NextRequest) {
             timezone: 'America/Sao_Paulo',
             currency: 'BRL',
             publicKey: publicKey,
-            steps: getTemplateSteps(template),
+            steps: getTemplateSteps(template, db),
             config: {},
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),

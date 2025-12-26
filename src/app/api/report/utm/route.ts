@@ -6,9 +6,9 @@ import { getAuth } from 'firebase-admin/auth';
 import { initializeAdminApp } from '@/firebase/admin';
 
 // Initialize Firebase Admin SDK
-initializeAdminApp();
-const db = getFirestore();
-const auth = getAuth();
+// initializeAdminApp(); - Moved initialization to inside the function
+// const db = getFirestore(); - Moved initialization to inside the function
+// const auth = getAuth(); - Moved initialization to inside the function
 
 type UtmReport = {
     [campaign: string]: {
@@ -19,6 +19,10 @@ type UtmReport = {
 }
 
 export async function GET(req: NextRequest) {
+    initializeAdminApp();
+    const db = getFirestore();
+    const auth = getAuth();
+
     const authToken = req.headers.get('authorization')?.split('Bearer ')[1];
     if (!authToken) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

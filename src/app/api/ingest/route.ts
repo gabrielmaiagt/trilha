@@ -5,8 +5,8 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { initializeAdminApp } from '@/firebase/admin';
 
 // Initialize Firebase Admin SDK
-initializeAdminApp();
-const db = getFirestore();
+// initializeAdminApp(); - Moved initialization to inside the function
+// const db = getFirestore(); - Moved initialization to inside the function
 
 interface IngestPayload {
   key: string; // publicKey
@@ -85,6 +85,8 @@ const getMatchedStepId = (
 
 export async function POST(req: NextRequest) {
   try {
+    initializeAdminApp();
+    const db = getFirestore();
     const body = (await req.json()) as IngestPayload;
 
     if (!body.key || !body.type || !body.sessionId) {
