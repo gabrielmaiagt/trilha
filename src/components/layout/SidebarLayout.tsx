@@ -10,7 +10,7 @@ import {
   SidebarProvider,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { Settings, BarChart3, LogOut, Package, UserCircle, Rocket, Shield, Wrench } from 'lucide-react';
+import { Settings, BarChart3, LogOut, Package, UserCircle, Rocket, Shield, Wrench, Share2 } from 'lucide-react';
 import { useAuth, useUser } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -84,7 +84,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                 <path d="M2 7L12 12L22 7" stroke="url(#logo-gradient)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                 <path d="M12 12V22" stroke="url(#logo-gradient)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            <span className="text-lg font-semibold">FunnelControl</span>
+            <span className="text-lg font-semibold">Trilha</span>
           </Link>
         </SidebarHeader>
 

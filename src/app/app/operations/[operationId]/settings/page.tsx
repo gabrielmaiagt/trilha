@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, PlusCircle, Trash2, GripVertical, Copy, Link as LinkIcon } from 'lucide-react';
+import { Loader2, PlusCircle, Trash2, GripVertical, Copy, Link as LinkIcon, Share2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMemoFirebase } from '@/firebase/provider';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
@@ -171,6 +171,8 @@ export default function SettingsPage() {
   
   const pixelScript = `<script src="${typeof window !== 'undefined' ? window.location.origin : ''}/fc.js" data-fc-key="${operation?.publicKey}"></script>`;
   const configUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/api/public/config?key=${operation?.publicKey}`;
+  const webhookUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/api/webhooks/purchase`;
+
 
   if (isLoadingOperation) {
     return <div className="p-8"><Skeleton className="w-full h-96" /></div>;
@@ -190,10 +192,11 @@ export default function SettingsPage() {
       </div>
       
       <Tabs defaultValue="steps">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="steps">Etapas do Funil</TabsTrigger>
           <TabsTrigger value="config">Config. Remota</TabsTrigger>
-          <TabsTrigger value="pixel">Pixel & Integração</TabsTrigger>
+          <TabsTrigger value="pixel">Pixel</TabsTrigger>
+          <TabsTrigger value="webhooks">Webhooks</TabsTrigger>
         </TabsList>
 
         <TabsContent value="steps" className="mt-4">
@@ -405,6 +408,38 @@ export default function SettingsPage() {
                             <Copy className="h-4 w-4" />
                         </Button>
                     </div>
+                </CardContent>
+            </Card>
+        </TabsContent>
+        <TabsContent value="webhooks" className="mt-4">
+            <Card className="bg-card/50 border-border">
+                <CardHeader>
+                    <CardTitle>Webhook de Vendas</CardTitle>
+                    <CardDescription>Use este endpoint para receber notificações de vendas do seu gateway de pagamento.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                     <h3 className="font-semibold">URL do Webhook</h3>
+                     <div className="relative rounded-md bg-background/50 p-4 border border-border flex items-center gap-2">
+                        <Share2 className="h-4 w-4 text-muted-foreground"/>
+                        <pre className="text-sm text-foreground overflow-x-auto flex-1">
+                            <code>{webhookUrl}</code>
+                        </pre>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => copyToClipboard(webhookUrl, "URL do Webhook copiada.")}
+                            >
+                            <Copy className="h-4 w-4" />
+                        </Button>
+                    </div>
+                    <h3 className="font-semibold pt-4">Payload Obrigatório</h3>
+                     <p className="text-sm text-muted-foreground">Seu gateway deve enviar um JSON via POST contendo os seguintes campos:</p>
+                     <div className="relative rounded-md bg-background/50 p-4 border border-border">
+                        <pre className="text-sm text-foreground overflow-x-auto">
+                        <code>{`{\n  "publicKey": "fc_pk_...",\n  "revenueCents": 9700,\n  "qualquer_outro_dado": "será salvo"\n}`}</code>
+                        </pre>
+                     </div>
                 </CardContent>
             </Card>
         </TabsContent>
