@@ -5,52 +5,64 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { initializeAdminApp } from '@/firebase/admin';
 
 // Initialize Firebase Admin SDK
-initializeAdminApp();
-const db = getFirestore();
+// A inicialização é movida para dentro da função para ser chamada sob demanda.
+// const db = getFirestore();
 
 interface PurchaseWebhookPayload {
-  publicKey: string; // The public key of the operation
-  revenueCents: number; // The revenue from the purchase in cents
-  // You can add other fields sent by your payment provider, e.g.,
-  // transactionId, customerEmail, etc. and save them in the event payload.
+  publicKey: string; // A chave pública da operação, ESSENCIAL.
+  revenueCents: number; // O faturamento da compra em centavos, ESSENCIAL.
+  // O restante do payload pode ter qualquer formato, dependendo do gateway.
+  // Usamos [key: string]: any; para capturar todos os outros campos.
   [key: string]: any;
 }
 
 /**
- * Handles incoming webhooks from payment providers to track purchases.
- * This is a more reliable method for tracking sales than client-side pixel events.
+ * Lida com webhooks de provedores de pagamento para rastrear compras.
+ * Este é um método mais confiável do que eventos de pixel do lado do cliente.
+ * 
+ * Para adaptar ao seu gateway:
+ * 1. Configure a URL deste webhook no seu provedor de pagamento.
+ * 2. Certifique-se de que o payload enviado pelo gateway contenha os campos:
+ *    - `publicKey`: A chave pública da sua operação no FunnelControl.
+ *    - `revenueCents`: O valor da venda em centavos.
+ * 3. Se os nomes dos campos forem diferentes (ex: `public_key` ou `amount`),
+ *    você precisará ajustar o código abaixo para mapear os nomes corretos.
  */
 export async function POST(req: NextRequest) {
   try {
+    initializeAdminApp();
+    const db = getFirestore();
     const body = (await req.json()) as PurchaseWebhookPayload;
 
     const { publicKey, revenueCents, ...restPayload } = body;
 
     if (!publicKey || revenueCents === undefined) {
-      return NextResponse.json({ error: 'Missing publicKey or revenueCents' }, { status: 400 });
+      return NextResponse.json({ error: 'Os campos `publicKey` e `revenueCents` são obrigatórios.' }, { status: 400 });
     }
 
-    // 1. Find the operation associated with the public key
-    const publicKeyRef = db.collection('publicKeys').doc(publicKey);
-    const publicKeyDoc = await publicKeyRef.get();
+    // 1. Encontrar a operação associada à chave pública
+    const publicKeysQuery = db.collection('publicKeys').where('publicKey', '==', publicKey).limit(1);
+    const publicKeySnapshot = await publicKeysQuery.get();
 
-    if (!publicKeyDoc.exists) {
-      return NextResponse.json({ error: 'Invalid public key' }, { status: 403 });
+    if (publicKeySnapshot.empty) {
+      return NextResponse.json({ error: 'Chave pública inválida.' }, { status: 403 });
     }
-
+    
+    const publicKeyDoc = publicKeySnapshot.docs[0];
     const { ownerId, operationId } = publicKeyDoc.data()!;
     const operationRef = db.doc(`users/${ownerId}/operations/${operationId}`);
 
-    // 2. Create the purchase event
+    // 2. Criar o evento de compra
     const eventId = db.collection('events').doc().id;
     const eventData = {
       type: 'purchase',
-      source: 'webhook', // Differentiate from pixel-based events
+      source: 'webhook', // Diferencia de eventos baseados em pixel
       ts: FieldValue.serverTimestamp(),
       day: new Date().toISOString().split('T')[0], // YYYY-MM-DD
       payload: {
         revenueCents,
-        ...restPayload,
+        // Salva todo o resto do payload do webhook para auditoria e flexibilidade
+        ...restPayload, 
       },
       operationId,
       ownerId,
@@ -58,7 +70,7 @@ export async function POST(req: NextRequest) {
 
     const eventRef = operationRef.collection('events').doc(eventId);
 
-    // 3. Update the daily statistics in a batch write
+    // 3. Atualizar as estatísticas diárias em um batch
     const statsDayId = eventData.day;
     const statsDayRef = operationRef.collection('statsDays').doc(statsDayId);
 
@@ -79,7 +91,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, eventId }, { status: 201 });
 
   } catch (error: any) {
-    console.error('Purchase Webhook Error:', error);
-    return NextResponse.json({ error: 'Internal Server Error', details: error.message }, { status: 500 });
+    console.error('Erro no Webhook de Compra:', error);
+    return NextResponse.json({ error: 'Erro Interno do Servidor', details: error.message }, { status: 500 });
   }
 }
