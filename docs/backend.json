@@ -1,0 +1,449 @@
+{
+  "entities": {
+    "PublicKey": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PublicKey",
+      "type": "object",
+      "description": "Represents a public key used for authenticating requests and identifying the associated operation and owner.",
+      "properties": {
+        "publicKey": {
+          "type": "string",
+          "description": "Unique public key identifier (fc_pk_...). Serves as the primary key for this entity."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Reference to User. The ID of the user who owns the operation associated with this public key. (Relationship: User 1:N PublicKey)"
+        },
+        "operationId": {
+          "type": "string",
+          "description": "Reference to Operation. The ID of the operation associated with this public key. (Relationship: Operation 1:N PublicKey)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the public key was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "publicKey",
+        "ownerId",
+        "operationId",
+        "createdAt"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the FunnelControl application.",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Unique identifier for the user. Serves as the primary key for this entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "createdAt"
+      ]
+    },
+    "Operation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Operation",
+      "type": "object",
+      "description": "Represents a funnel operation, including its configuration and associated steps.",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "description": "Unique identifier for the operation. Serves as the primary key for this entity."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Reference to User. The ID of the user who owns this operation. (Relationship: User 1:N Operation)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the operation."
+        },
+        "domain": {
+          "type": "string",
+          "description": "The domain associated with this operation."
+        },
+        "timezone": {
+          "type": "string",
+          "description": "The timezone for this operation."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency used for this operation (e.g., BRL)."
+        },
+        "template": {
+          "type": "string",
+          "description": "The template used for this operation (lp, vsl, quiz, multistep, custom)."
+        },
+        "publicKey": {
+          "type": "string",
+          "description": "The public key associated with this operation.  Should match a key in the PublicKeys collection."
+        },
+        "steps": {
+          "type": "array",
+          "description": "An array of Step objects, defining the steps in the funnel.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "config": {
+          "type": "string",
+          "description": "Configuration object for the operation, including media URLs, checkout URL, and upsell/downsell settings."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the operation was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the operation was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "operationId",
+        "ownerId",
+        "name",
+        "domain",
+        "timezone",
+        "currency",
+        "template",
+        "publicKey",
+        "steps",
+        "config",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Event": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Event",
+      "type": "object",
+      "description": "Represents an event tracked by the FunnelControl pixel, such as page views, clicks, and purchases.",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "description": "Unique identifier for the event."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "Reference to Operation. The ID of the operation to which this event belongs. (Relationship: Operation 1:N Event)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of event (e.g., page_view, cta_click, purchase)."
+        },
+        "ts": {
+          "type": "string",
+          "description": "Timestamp indicating when the event occurred on the server.",
+          "format": "date-time"
+        },
+        "day": {
+          "type": "string",
+          "description": "The date on which the event occurred (YYYY-MM-DD)."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "The ID of the session during which the event occurred."
+        },
+        "isNewSession": {
+          "type": "boolean",
+          "description": "Flag indicating if this event started a new session."
+        },
+        "path": {
+          "type": "string",
+          "description": "The URL path associated with the event."
+        },
+        "referrer": {
+          "type": "string",
+          "description": "The URL of the referring page."
+        },
+        "utm": {
+          "type": "string",
+          "description": "UTM parameters associated with the event."
+        },
+        "matchedStepId": {
+          "type": "string",
+          "description": "Reference to Step. The ID of the funnel step that this event matches, if any. (Relationship: Step 1:N Event)"
+        },
+        "payload": {
+          "type": "string",
+          "description": "A free-form payload containing additional data associated with the event."
+        }
+      },
+      "required": [
+        "eventId",
+        "operationId",
+        "type",
+        "ts",
+        "day",
+        "sessionId",
+        "isNewSession",
+        "path",
+        "referrer",
+        "utm",
+        "payload"
+      ]
+    },
+    "StatsDay": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StatsDay",
+      "type": "object",
+      "description": "Represents aggregated statistics for a specific day within an operation.",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "description": "Reference to Operation. The ID of the operation to which these stats belong. (Relationship: Operation 1:N StatsDay)"
+        },
+        "day": {
+          "type": "string",
+          "description": "The date for which these statistics are aggregated (YYYY-MM-DD). Serves as the primary key."
+        },
+        "pageViews": {
+          "type": "number",
+          "description": "The total number of page views for the day."
+        },
+        "sessions": {
+          "type": "number",
+          "description": "The total number of sessions for the day."
+        },
+        "stepCounts": {
+          "type": "string",
+          "description": "A map of step IDs to the number of times each step was reached during the day."
+        },
+        "eventsCounts": {
+          "type": "string",
+          "description": "A map of event types to the number of times each event occurred during the day."
+        },
+        "scroll": {
+          "type": "string",
+          "description": "A map of URL paths to scroll depth statistics for the day."
+        },
+        "faqClicks": {
+          "type": "string",
+          "description": "A map of FAQ labels to the number of times each FAQ was clicked during the day."
+        },
+        "purchases": {
+          "type": "number",
+          "description": "The total number of purchases for the day."
+        },
+        "revenueCents": {
+          "type": "number",
+          "description": "The total revenue in cents for the day."
+        }
+      },
+      "required": [
+        "operationId",
+        "day",
+        "pageViews",
+        "sessions",
+        "stepCounts",
+        "eventsCounts",
+        "scroll",
+        "faqClicks",
+        "purchases",
+        "revenueCents"
+      ]
+    },
+    "AdSpend": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AdSpend",
+      "type": "object",
+      "description": "Represents advertising spend for a specific day within an operation.",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "description": "Unique identifier for the ad spend record."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "Reference to Operation. The ID of the operation to which this ad spend belongs. (Relationship: Operation 1:N AdSpend)"
+        },
+        "day": {
+          "type": "string",
+          "description": "The date for which the ad spend is recorded (YYYY-MM-DD)."
+        },
+        "amountCents": {
+          "type": "number",
+          "description": "The amount spent on advertising in cents."
+        },
+        "note": {
+          "type": "string",
+          "description": "An optional note describing the ad spend."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the ad spend record was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "docId",
+        "operationId",
+        "day",
+        "amountCents",
+        "createdAt"
+      ]
+    },
+    "ManualRevenue": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ManualRevenue",
+      "type": "object",
+      "description": "Represents manual revenue recorded for a specific day within an operation.",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "description": "Unique identifier for the manual revenue record."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "Reference to Operation. The ID of the operation to which this manual revenue belongs. (Relationship: Operation 1:N ManualRevenue)"
+        },
+        "day": {
+          "type": "string",
+          "description": "The date for which the manual revenue is recorded (YYYY-MM-DD)."
+        },
+        "amountCents": {
+          "type": "number",
+          "description": "The amount of manual revenue in cents."
+        },
+        "note": {
+          "type": "string",
+          "description": "An optional note describing the manual revenue."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the manual revenue record was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "docId",
+        "operationId",
+        "day",
+        "amountCents",
+        "createdAt"
+      ]
+    },
+    "Step": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Step",
+      "type": "object",
+      "description": "Represents a step in the funnel.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the step. Serves as the primary key."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "Reference to Operation. The ID of the operation to which this step belongs. (Relationship: Operation 1:N Step)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the step."
+        },
+        "stepSlug": {
+          "type": "string",
+          "description": "A unique slug identifying the step (e.g., q1, vsl_50, cta)."
+        },
+        "order": {
+          "type": "number",
+          "description": "The order of the step within the funnel."
+        },
+        "matchType": {
+          "type": "string",
+          "description": "The type of matching used to determine if an event belongs to this step (URL, REGEX, EVENT, STEP_SLUG)."
+        },
+        "matchValue": {
+          "type": "string",
+          "description": "The value used to match events to this step, based on the matchType."
+        }
+      },
+      "required": [
+        "id",
+        "operationId",
+        "name",
+        "stepSlug",
+        "order",
+        "matchType",
+        "matchValue"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/categories/{categoryId}",
+        "definition": {
+          "entityName": "Category",
+          "schema": {
+            "$ref": "#/backend/entities/Category"
+          },
+          "description": "Stores information about mold categories. Publicly readable.",
+          "params": [
+            {
+              "name": "categoryId",
+              "description": "The unique identifier for the mold category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/molds/{moldId}",
+        "definition": {
+          "entityName": "Mold",
+          "schema": {
+            "$ref": "#/backend/entities/Mold"
+          },
+          "description": "Stores information about individual molds. Publicly readable.",
+          "params": [
+            {
+              "name": "moldId",
+              "description": "The unique identifier for the mold."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/packs/{packId}",
+        "definition": {
+          "entityName": "Pack",
+          "schema": {
+            "$ref": "#/backend/entities/Pack"
+          },
+          "description": "Stores information about upsell packs. Publicly readable. (Optional).",
+          "params": [
+            {
+              "name": "packId",
+              "description": "The unique identifier for the mold pack."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to support a public info app for distributing Tricotin templates. Since authentication is not required, all collections are publicly readable. The structure is straightforward to facilitate easy querying and management of mold and category data. The use of direct paths to Storage is enabled via security rules.\n\n**Authorization Independence (N/A):** Authentication is explicitly not required, therefore authorization independence is not applicable.\n\n**QAPs Support:**\n*   `categories`: Supports listing all categories.\n*   `molds`: Supports listing all molds and filtering by `categoryId`.\n\nThe structure utilizes simple collections and documents, optimized for read-heavy access patterns."
+  }
+}

@@ -1,0 +1,232 @@
+/**
+ * Core Philosophy:
+ * This ruleset enforces a strict multi-tenant, user-ownership model for the
+ * FunnelControl SaaS application. Each user's data is isolated within their
+ * own data tree, ensuring that a user can only ever access their own information.
+ * All data ingestion (events, stats) is handled server-side via an Admin SDK,
+ * so client-side writes to these collections are explicitly forbidden.
+ *
+ * Data Structure:
+ * All user-specific data is nested under the `/users/{userId}` path. This
+ * includes a user's `operations`, and all associated metrics like `events`,
+ * `statsDays`, `adSpend`, and `manualRevenue`. A top-level `/publicKeys`
+ * collection is used as a server-side lookup table and is inaccessible to clients.
+ *
+ * Key Security Decisions:
+ * - Strict Ownership: All access to data within `/users/{userId}` is gated by
+ *   checking if the authenticated user's ID matches the `{userId}` in the path.
+ * - Server-Only Collections: The `/publicKeys` collection is completely locked
+ *   down from client access. This is critical for the secure ingestion of data.
+ * - Read-Only Metrics: The `events` and `statsDays` subcollections can only be
+ *   read by the owning user. All write operations are denied, as they are
+ *   performed exclusively by a trusted server environment (e.g., a Cloud Function
+ *   or backend API using the Admin SDK). This prevents clients from tampering
+ *   with analytics data.
+ * - Self-Service Management: Users are granted full Create, Read, Update, and
+ *   Delete (CRUD) permissions on their own operational data, such as `operations`,
+ *   `adSpend`, and `manualRevenue`, allowing them to manage their funnels directly.
+ *
+ * Denormalization for Authorization:
+ * The data model is path-based, with the user's UID acting as the root of their
+ * data tree (`/users/{userId}/...`). This is a highly efficient form of
+ * denormalization, as ownership can be checked simply by inspecting the document
+ * path, avoiding the need for extra `get()` calls to other documents. For creating
+ * an `operation`, we validate that the `ownerId` in the document body matches the
+ * `{userId}` from the path to ensure relational integrity from the start.
+ *
+ * Structural Segregation:
+ * The separation between user-managed data (like `/operations`) and server-managed
+ * data (like `/events` and `/statsDays`) is handled by granting different
+ * permissions to subcollections under the same user path. This enforces the
+ * principle that while the data belongs to the user, the integrity of a subset of
+ * that data (analytics) is maintained by the backend system.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions for readable, reusable logic.
+
+    /**
+     * Checks if a user is signed in.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user is the owner of the document.
+     * Compares the request's auth UID with the userId from the resource path.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks for ownership on an *existing* document.
+     * Critical for preventing updates or deletes on non-existent documents.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description
+     *   The `publicKeys` collection is a server-side lookup table used to map
+     *   an incoming public key from the tracking pixel to an `ownerId` and
+     *   `operationId`. It MUST be completely inaccessible to all clients to
+     *   prevent leaking user and operation information.
+     * @path
+     *   /publicKeys/{publicKey}
+     * @allow
+     *   (none) - No client request should ever be permitted.
+     * @deny
+     *   (get) A client attempts to read `/publicKeys/fc_pk_...`
+     * @principle
+     *   Secures server-only data by denying all client-side read and write access.
+     */
+    match /publicKeys/{publicKey} {
+      allow get: if false;
+      allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description
+     *   Rules for the `/users` collection and all nested user data. This is the
+     *   core of the multi-tenant security model. Access is strictly limited
+     *   to the owner of the data tree.
+     * @path
+     *   /users/{userId} and all subcollections
+     * @allow
+     *   (create) A new user signs up and creates their own user document at `/users/THEIR_UID`.
+     *   (update) The authenticated owner of `/users/USER_123` updates their name.
+     *   (get) The authenticated owner of `/users/USER_123` reads their own profile.
+     * @deny
+     *   (get) User 'USER_ABC' attempts to read `/users/USER_XYZ`.
+     *   (list) Any user attempts to list all documents in the `/users` collection.
+     * @principle
+     *   Restricts access to a user's own data tree, enforcing strict data isolation.
+     */
+    match /users/{userId} {
+      // A user can create their own user document, read it, and update it.
+      // Listing all users or deleting a user profile from the client is disallowed.
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if false;
+
+      /**
+       * @description
+       *   A user can manage their own operations (funnels). Full CRUD is granted
+       *   to the owner. Relational integrity is enforced on create and update
+       *   to ensure the `ownerId` is correctly set and immutable.
+       * @path
+       *   /users/{userId}/operations/{operationId}
+       * @allow
+       *   (create) The owner `{userId}` creates a new operation document.
+       *   (delete) The owner `{userId}` deletes an existing operation document.
+       * @deny
+       *   (create) The owner `{userId}` tries to create an operation with a mismatched `ownerId`.
+       *   (update) Another user tries to update the operation document.
+       * @principle
+       *   Enforces document ownership for writes and ensures relational integrity.
+       */
+      match /operations/{operationId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.ownerId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.ownerId == resource.data.ownerId;
+        allow delete: if isExistingOwner(userId);
+
+        /**
+         * @description
+         *   Events are written by the server-side ingestion endpoint. The client
+         *   (the owning user) can only read this data for dashboard display.
+         *   All client-side writes are strictly forbidden to maintain data integrity.
+         * @path
+         *   /users/{userId}/operations/{operationId}/events/{eventId}
+         * @allow
+         *   (get, list) The owner `{userId}` reads events to display in their dashboard.
+         * @deny
+         *   (create, update, delete) Any client, including the owner, attempts to write to the events collection.
+         * @principle
+         *   Protects data integrity by making analytical data read-only for clients.
+         */
+        match /events/{eventId} {
+          allow get: if isOwner(userId);
+          allow list: if isOwner(userId);
+          allow create: if false;
+          allow update: if false;
+          allow delete: if false;
+        }
+
+        /**
+         * @description
+         *   Daily aggregated stats are generated and written by the server. The owning
+         *   user can read this data for reports, but cannot modify it in any way.
+         * @path
+         *   /users/{userId}/operations/{operationId}/statsDays/{day}
+         * @allow
+         *   (get, list) The owner `{userId}` reads daily stats for their dashboard.
+         * @deny
+         *   (create, update, delete) Any client attempts to modify the aggregated stats.
+         * @principle
+         *   Protects data integrity by making analytical data read-only for clients.
+         */
+        match /statsDays/{day} {
+          allow get: if isOwner(userId);
+          allow list: if isOwner(userId);
+          allow create: if false;
+          allow update: if false;
+          allow delete: if false;
+        }
+
+        /**
+         * @description
+         *   Users can manually input their own advertising spend. Full CRUD is
+         *   granted to the document owner.
+         * @path
+         *   /users/{userId}/operations/{operationId}/adSpend/{docId}
+         * @allow
+         *   (create) The owner `{userId}` adds a new ad spend entry for their operation.
+         * @deny
+         *   (update) Another user tries to modify an ad spend entry.
+         * @principle
+         *   Enforces document ownership for user-managed financial data.
+         */
+        match /adSpend/{docId} {
+          allow get: if isOwner(userId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId);
+          allow update: if isExistingOwner(userId);
+          allow delete: if isExistingOwner(userId);
+        }
+
+        /**
+         * @description
+         *   Users can manually input their own revenue entries. Full CRUD is
+         *   granted to the document owner.
+         * @path
+         *   /users/{userId}/operations/{operationId}/manualRevenue/{docId}
+         * @allow
+         *   (create) The owner `{userId}` adds a new manual revenue entry for their operation.
+         * @deny
+         *   (list) Another user tries to list the manual revenue entries.
+         * @principle
+         *   Enforces document ownership for user-managed financial data.
+         */
+        match /manualRevenue/{docId} {
+          allow get: if isOwner(userId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId);
+          allow update: if isExistingOwner(userId);
+          allow delete: if isExistingOwner(userId);
+        }
+      }
+    }
+  }
+}
