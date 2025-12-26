@@ -30,29 +30,20 @@ export async function GET(req: NextRequest) {
         } catch (error) {
             return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
         }
-        const userId = decodedToken.uid;
+        const requestorId = decodedToken.uid;
         
         const { searchParams } = new URL(req.url);
         const operationId = searchParams.get('operationId');
+        const ownerId = searchParams.get('ownerId');
         const from = searchParams.get('from');
         const to = searchParams.get('to');
 
-        if (!operationId || !from || !to) {
-            return NextResponse.json({ error: 'Missing required parameters: operationId, from, to' }, { status: 400 });
+        if (!operationId || !from || !to || !ownerId) {
+            return NextResponse.json({ error: 'Missing required parameters: operationId, ownerId, from, to' }, { status: 400 });
         }
-
-        // We need to find the owner of the operation first, especially for admin access
-        const opsSnap = await db.collectionGroup('operations').where('operationId', '==', operationId).limit(1).get();
-
-        if (opsSnap.empty) {
-            return NextResponse.json({ error: 'Operation not found' }, { status: 404 });
-        }
-        
-        const operationData = opsSnap.docs[0].data();
-        const ownerId = operationData.ownerId;
         
         // Security Check: owner or admin
-        if (ownerId !== userId && !decodedToken.admin) {
+        if (ownerId !== requestorId && !decodedToken.admin) {
             return NextResponse.json({ error: 'Access denied' }, { status: 403 });
         }
         

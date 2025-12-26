@@ -207,7 +207,7 @@ export default function OperationDashboardPage() {
       }, [firestore, operationOwnerId, operationId]);
 
     const fetchAllData = useCallback(async () => {
-        if (!operationRef || !dateRange?.from || !dateRange?.to || !tokenResult) return;
+        if (!operationRef || !dateRange?.from || !dateRange?.to || !tokenResult || !operationOwnerId) return;
         setIsDataLoading(true);
     
         const startDate = format(dateRange.from, 'yyyy-MM-dd');
@@ -241,7 +241,8 @@ export default function OperationDashboardPage() {
             if (token) {
                 const from = dateRange.from.toISOString();
                 const to = dateRange.to.toISOString();
-                const response = await fetch(`/api/report/utm?operationId=${operationId}&from=${from}&to=${to}`, {
+                const url = `/api/report/utm?operationId=${operationId}&ownerId=${operationOwnerId}&from=${from}&to=${to}`
+                const response = await fetch(url, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 if (response.ok) {
@@ -259,7 +260,7 @@ export default function OperationDashboardPage() {
         } finally {
             setIsDataLoading(false);
         }
-    }, [operationRef, dateRange, toast, operationId, tokenResult]);
+    }, [operationRef, dateRange, toast, operationId, tokenResult, operationOwnerId]);
 
     useEffect(() => {
         fetchAllData();
