@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
             return NextResponse.json({ error: 'Missing required parameters: operationId, ownerId, from, to' }, { status: 400 });
         }
         
-        // Security Check: owner or admin
+        // Security Check: Allow if the requestor is the owner OR if the requestor is an admin.
         if (ownerId !== requestorId && !decodedToken.admin) {
             return NextResponse.json({ error: 'Access denied' }, { status: 403 });
         }
