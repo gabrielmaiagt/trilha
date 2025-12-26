@@ -10,7 +10,7 @@ import {
   SidebarProvider,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { Settings, BarChart3, LogOut, Package, UserCircle, Rocket, Wallet, List } from 'lucide-react';
+import { Settings, BarChart3, LogOut, Package, UserCircle, Rocket, Shield } from 'lucide-react';
 import { useAuth, useUser } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -22,12 +22,14 @@ import Link from 'next/link';
 
 
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
-  const { user, isUserLoading } = useUser();
+  const { user, isUserLoading, tokenResult } = useUser();
   const auth = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const params = useParams();
   const operationId = params.operationId as string;
+
+  const isAdmin = tokenResult?.claims.admin === true;
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -163,6 +165,18 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </>
+            )}
+             {isAdmin && (
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip="Admin"
+                  isActive={isActive('/app/admin')}
+                  onClick={() => router.push('/app/admin')}
+                >
+                  <Shield />
+                  <span>Admin</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             )}
           </SidebarMenu>
         </SidebarContent>

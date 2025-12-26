@@ -3,7 +3,7 @@
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
 import { Firestore } from 'firebase/firestore';
-import { Auth, User, onAuthStateChanged, getIdToken } from 'firebase/auth';
+import { Auth, User, onAuthStateChanged, getIdTokenResult, IdTokenResult } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 
 interface FirebaseProviderProps {
@@ -18,7 +18,7 @@ interface UserAuthState {
   user: User | null;
   isUserLoading: boolean;
   userError: Error | null;
-  token: string | null;
+  tokenResult: IdTokenResult | null;
 }
 
 // Combined state for the Firebase context
@@ -31,7 +31,7 @@ export interface FirebaseContextState {
   user: User | null;
   isUserLoading: boolean; // True during initial auth check
   userError: Error | null; // Error from auth listener
-  token: string | null;
+  tokenResult: IdTokenResult | null;
 }
 
 // Return type for useFirebase()
@@ -42,15 +42,7 @@ export interface FirebaseServicesAndUser {
   user: User | null;
   isUserLoading: boolean;
   userError: Error | null;
-  token: string | null;
-}
-
-// Return type for useUser() - specific to user auth state
-export interface UserHookResult { // Renamed from UserAuthHookResult for consistency if desired, or keep as UserAuthHookResult
-  user: User | null;
-  isUserLoading: boolean;
-  userError: Error | null;
-  token: string | null;
+  tokenResult: IdTokenResult | null;
 }
 
 // React Context
@@ -69,31 +61,31 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     user: null,
     isUserLoading: true, // Start loading until first auth event
     userError: null,
-    token: null,
+    tokenResult: null,
   });
 
   // Effect to subscribe to Firebase auth state changes
   useEffect(() => {
     if (!auth) { // If no Auth service instance, cannot determine user state
-      setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service not provided."), token: null });
+      setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service not provided."), tokenResult: null });
       return;
     }
 
-    setUserAuthState({ user: null, isUserLoading: true, userError: null, token: null }); // Reset on auth instance change
+    setUserAuthState({ user: null, isUserLoading: true, userError: null, tokenResult: null }); // Reset on auth instance change
 
     const unsubscribe = onAuthStateChanged(
       auth,
       async (firebaseUser) => { // Auth state determined
         if (firebaseUser) {
-            const token = await getIdToken(firebaseUser);
-            setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null, token });
+            const tokenResult = await getIdTokenResult(firebaseUser);
+            setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null, tokenResult });
         } else {
-            setUserAuthState({ user: null, isUserLoading: false, userError: null, token: null });
+            setUserAuthState({ user: null, isUserLoading: false, userError: null, tokenResult: null });
         }
       },
       (error) => { // Auth listener error
         console.error("FirebaseProvider: onAuthStateChanged error:", error);
-        setUserAuthState({ user: null, isUserLoading: false, userError: error, token: null });
+        setUserAuthState({ user: null, isUserLoading: false, userError: error, tokenResult: null });
       }
     );
     return () => unsubscribe(); // Cleanup
@@ -107,10 +99,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       firebaseApp: servicesAvailable ? firebaseApp : null,
       firestore: servicesAvailable ? firestore : null,
       auth: servicesAvailable ? auth : null,
-      user: userAuthState.user,
-      isUserLoading: userAuthState.isUserLoading,
-      userError: userAuthState.userError,
-      token: userAuthState.token,
+      ...userAuthState
     };
   }, [firebaseApp, firestore, auth, userAuthState]);
 
@@ -142,9 +131,9 @@ export const useFirebase = (): FirebaseServicesAndUser => {
     firestore: context.firestore,
     auth: context.auth,
     user: context.user,
-    isUserLoading: context.isUserLoading,
+isUserLoading: context.isUserLoading,
     userError: context.userError,
-    token: context.token,
+    tokenResult: context.tokenResult
   };
 };
 

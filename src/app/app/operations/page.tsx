@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { useCollection, useUser } from '@/firebase';
+import { useCollection, useUser, useFirestore } from '@/firebase';
 import { collection, DocumentData } from 'firebase/firestore';
 import { PlusCircle, Loader2, LayoutTemplate, Link as LinkIcon, Settings, BarChart3 } from 'lucide-react';
 import Link from 'next/link';
@@ -44,7 +44,8 @@ const templates = [
 ];
 
 export default function OperationsPage() {
-  const { user, token, firestore } = useUser();
+  const { user, tokenResult } = useUser();
+  const firestore = useFirestore();
   const router = useRouter();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -69,7 +70,7 @@ export default function OperationsPage() {
   } = form;
 
   const onSubmit: SubmitHandler<OperationFormValues> = async (values) => {
-    if (!user || !token) {
+    if (!user || !tokenResult) {
         toast({
             variant: "destructive",
             title: "Erro de autenticação",
@@ -79,6 +80,7 @@ export default function OperationsPage() {
     }
 
     try {
+      const token = await tokenResult.token;
       const response = await fetch('/api/operations', {
         method: 'POST',
         headers: {
@@ -142,7 +144,7 @@ export default function OperationsPage() {
       return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {operations.map((op) => (
-            <Card key={op.id} className="bg-card/50 border-border shadow-lg flex flex-col hover:border-accent transition-all duration-200">
+            <Card key={op.id} className="bg-card/五十 border-border shadow-lg flex flex-col hover:border-accent transition-all duration-200">
               <CardHeader>
                 <CardTitle className="truncate text-xl">{op.name}</CardTitle>
                 <CardDescription className="flex items-center gap-2 text-muted-foreground truncate">

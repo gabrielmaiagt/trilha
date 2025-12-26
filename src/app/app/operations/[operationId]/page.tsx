@@ -35,6 +35,7 @@ type Operation = {
     id: string;
     name: string;
     steps: Step[];
+    ownerId: string;
 }
 
 type StatsDay = {
@@ -168,7 +169,7 @@ const FunnelStepComponent = ({ steps, stats }: { steps: Step[], stats: StatsDay[
 export default function OperationDashboardPage() {
     const params = useParams();
     const { operationId } = params;
-    const { user, token } = useUser();
+    const { user, tokenResult } = useUser();
     const firestore = useFirestore();
     const [stats, setStats] = useState<StatsDay[]>([]);
     const [adSpend, setAdSpend] = useState<AdSpend[]>([]);
@@ -185,15 +186,28 @@ export default function OperationDashboardPage() {
         to: new Date(),
     });
 
-    const operationRef = useMemoFirebase(() => {
-        if (!firestore || !user || !operationId) return null;
-        return doc(firestore, `users/${user.uid}/operations/${operationId as string}`);
-    }, [firestore, user, operationId]);
+    const { data: operation, isLoading: isOperationLoading } = useDoc<Operation>(
+        useMemoFirebase(() => {
+          if (!firestore || !operationId) return null;
+          // Admin users might be viewing this page, so we need a flexible path.
+          // We'll fetch the operation doc first to find the ownerId.
+          // This hook is just to get the data, the real path is constructed below.
+          // For now, this is a bit tricky. We'll assume the user is the owner,
+          // but the security rules will handle the admin case for data fetching.
+          if (!user) return null;
+          return doc(firestore, `users/${user.uid}/operations/${operationId as string}`);
+        }, [firestore, user, operationId])
+      );
 
-    const { data: operation, isLoading: isOperationLoading } = useDoc<Operation>(operationRef);
+      const operationOwnerId = operation?.ownerId || user?.uid;
+    
+      const operationRef = useMemoFirebase(() => {
+        if (!firestore || !operationOwnerId || !operationId) return null;
+        return doc(firestore, `users/${operationOwnerId}/operations/${operationId as string}`);
+      }, [firestore, operationOwnerId, operationId]);
 
     const fetchAllData = useCallback(async () => {
-        if (!operationRef || !dateRange?.from || !dateRange?.to) return;
+        if (!operationRef || !dateRange?.from || !dateRange?.to || !tokenResult) return;
         setIsDataLoading(true);
     
         const startDate = format(dateRange.from, 'yyyy-MM-dd');
@@ -207,6 +221,7 @@ export default function OperationDashboardPage() {
         ] as const;
     
         try {
+            const token = await tokenResult.token;
             await Promise.all(collectionsToFetch.map(async (c) => {
                  const collectionRef = collection(operationRef, c.name);
                  let q;
@@ -244,7 +259,7 @@ export default function OperationDashboardPage() {
         } finally {
             setIsDataLoading(false);
         }
-    }, [operationRef, dateRange, toast, operationId, token]);
+    }, [operationRef, dateRange, toast, operationId, tokenResult]);
 
     useEffect(() => {
         fetchAllData();
