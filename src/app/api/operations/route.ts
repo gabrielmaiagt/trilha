@@ -6,6 +6,8 @@ import { getAuth } from 'firebase-admin/auth';
 import { initializeAdminApp } from '@/firebase/admin';
 import { randomUUID } from 'crypto';
 
+export const runtime = 'nodejs';
+
 const getTemplateSteps = (template: string) => {
     const randomId = () => randomUUID();
     switch (template) {
