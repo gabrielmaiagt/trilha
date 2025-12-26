@@ -7,6 +7,7 @@ export async function GET() {
 
   // --- CONFIG ---
   const API_ENDPOINT = '/api/ingest';
+  const CONFIG_ENDPOINT = '/api/public/config';
   const SESSION_TIMEOUT = 30 * 60 * 1000; // 30 minutes
   const SCROLL_THROTTLE = 1000; // 1 second
 
@@ -102,6 +103,53 @@ export async function GET() {
     }
   }
 
+  // --- REMOTE CONFIG LOGIC ---
+  async function applyRemoteConfig() {
+    const key = getFcKey();
+    if (!key) return;
+
+    try {
+      const response = await fetch(\`\${CONFIG_ENDPOINT}?key=\${key}\`);
+      if (!response.ok) return;
+      const data = await response.json();
+      const config = data.config || {};
+
+      const apply = (attribute, value, type = 'text') => {
+        if (!value) return;
+        document.querySelectorAll(\`[data-fc-\${attribute}]\`).forEach(el => {
+          if (type === 'href') el.href = value;
+          else if (type === 'src') el.src = value;
+          else el.textContent = value;
+        });
+      };
+      
+      // Main config
+      apply('checkout-url', config.checkoutUrl, 'href');
+      apply('media-p1-url', config.mediaP1Url, 'src');
+      apply('media-p2-url', config.mediaP2Url, 'src');
+      
+      // Upsell
+      if (config.upsell?.enabled) {
+        apply('upsell-headline', config.upsell.headline);
+        apply('upsell-subheadline', config.upsell.subheadline);
+        apply('upsell-video-url', config.upsell.videoUrl, 'src');
+        apply('upsell-checkout-url', config.upsell.checkoutUrl, 'href');
+        apply('upsell-button-text', config.upsell.buttonText);
+      }
+      
+      // Downsell
+      if (config.downsell?.enabled) {
+        apply('downsell-title', config.downsell.title);
+        apply('downsell-body', config.downsell.body);
+        apply('downsell-checkout-url', config.downsell.checkoutUrl, 'href');
+        apply('downsell-button-text', config.downsell.buttonText);
+      }
+
+    } catch (e) {
+      // console.error('FunnelControl: Failed to apply remote config.', e);
+    }
+  }
+
 
   // --- TRACKING LOGIC ---
   function trackPageView() {
@@ -159,6 +207,9 @@ export async function GET() {
     if (!getFcKey()) {
       return;
     }
+
+    // Apply remote config as soon as possible
+    applyRemoteConfig();
     
     // Test mode
     const urlParams = new URLSearchParams(window.location.search);
@@ -186,16 +237,19 @@ export async function GET() {
     history.pushState = function(...args) {
       originalPushState.apply(this, args);
       trackPageView();
+      applyRemoteConfig(); // Re-apply config on navigation
     };
 
     const originalReplaceState = history.replaceState;
     history.replaceState = function(...args) {
         originalReplaceState.apply(this, args);
         trackPageView();
+        applyRemoteConfig(); // Re-apply config on navigation
     };
 
     window.addEventListener('popstate', () => {
         trackPageView();
+        applyRemoteConfig(); // Re-apply config on navigation
     });
 
     // Expose global track function

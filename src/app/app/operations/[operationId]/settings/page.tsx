@@ -17,6 +17,7 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 type Step = {
   id: string;
@@ -170,7 +171,6 @@ export default function SettingsPage() {
   };
   
   const pixelScript = `<script src="${typeof window !== 'undefined' ? window.location.origin : ''}/fc.js" data-fc-key="${operation?.publicKey}"></script>`;
-  const configUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/api/public/config?key=${operation?.publicKey}`;
   const webhookUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/api/webhooks/purchase?key=${operation?.publicKey}`;
 
 
@@ -284,22 +284,27 @@ export default function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="config" className="mt-4 space-y-6">
+            <Alert variant="default" className="bg-card/50 border-blue-500/50 text-foreground">
+                <LinkIcon className="h-4 w-4" />
+                <AlertTitle>Como funciona a Configuração Remota?</AlertTitle>
+                <AlertDescription>
+                    O pixel instalado em seu site busca automaticamente os valores abaixo. Para usá-los, adicione atributos especiais ao seu HTML. Por exemplo, para usar a 'URL Checkout Principal', adicione o atributo <code className="font-mono bg-muted text-muted-foreground p-1 rounded-md">data-fc-checkout-url</code> a um link (tag `&lt;a&gt;`). O pixel cuidará de atualizar o link para você.
+                </AlertDescription>
+            </Alert>
             <Card className="bg-card/50 border-border">
                 <CardHeader>
                     <CardTitle>Configurações Gerais</CardTitle>
                 </CardHeader>
-                <CardContent className="grid md:grid-cols-2 gap-4">
+                <CardContent className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                        <Label htmlFor="mediaP1Url">URL Mídia P1</Label>
-                        <Input id="mediaP1Url" placeholder="https://..." value={config.mediaP1Url || ''} onChange={e => handleConfigChange('mediaP1Url', e.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="mediaP2Url">URL Mídia P2</Label>
-                        <Input id="mediaP2Url" placeholder="https://..." value={config.mediaP2Url || ''} onChange={e => handleConfigChange('mediaP2Url', e.target.value)} />
-                    </div>
-                    <div className="space-y-2 col-span-full">
                         <Label htmlFor="checkoutUrl">URL Checkout Principal</Label>
                         <Input id="checkoutUrl" placeholder="https://pay.example.com/..." value={config.checkoutUrl || ''} onChange={e => handleConfigChange('checkoutUrl', e.target.value)} />
+                        <p className="text-xs text-muted-foreground">Atributo: <code className="font-mono text-xs">data-fc-checkout-url</code></p>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="mediaP1Url">URL Mídia P1 (ex: Vídeo VSL)</Label>
+                        <Input id="mediaP1Url" placeholder="https://..." value={config.mediaP1Url || ''} onChange={e => handleConfigChange('mediaP1Url', e.target.value)} />
+                         <p className="text-xs text-muted-foreground">Atributo: <code className="font-mono text-xs">data-fc-media-p1-url</code></p>
                     </div>
                 </CardContent>
             </Card>
@@ -311,26 +316,31 @@ export default function SettingsPage() {
                     </div>
                 </CardHeader>
                 {config.upsell?.enabled && (
-                    <CardContent className="grid md:grid-cols-2 gap-4">
+                    <CardContent className="grid md:grid-cols-2 gap-6">
                          <div className="space-y-2">
                             <Label>Headline</Label>
                             <Input placeholder="Título do Upsell" value={config.upsell?.headline || ''} onChange={e => handleConfigChange('upsell.headline', e.target.value)} />
+                            <p className="text-xs text-muted-foreground">Atributo: <code className="font-mono text-xs">data-fc-upsell-headline</code></p>
                         </div>
                         <div className="space-y-2">
                             <Label>Sub-headline</Label>
                             <Input placeholder="Subtítulo do Upsell" value={config.upsell?.subheadline || ''} onChange={e => handleConfigChange('upsell.subheadline', e.target.value)} />
-                        </div>
-                        <div className="space-y-2 col-span-full">
-                            <Label>URL do Vídeo</Label>
-                            <Input placeholder="https://..." value={config.upsell?.videoUrl || ''} onChange={e => handleConfigChange('upsell.videoUrl', e.target.value)} />
+                            <p className="text-xs text-muted-foreground">Atributo: <code className="font-mono text-xs">data-fc-upsell-subheadline</code></p>
                         </div>
                         <div className="space-y-2">
-                            <Label>URL Checkout Upsell</Label>
-                            <Input placeholder="https://pay.example.com/upsell" value={config.upsell?.checkoutUrl || ''} onChange={e => handleConfigChange('upsell.checkoutUrl', e.target.value)} />
+                            <Label>URL do Vídeo</Label>
+                            <Input placeholder="https://..." value={config.upsell?.videoUrl || ''} onChange={e => handleConfigChange('upsell.videoUrl', e.target.value)} />
+                             <p className="text-xs text-muted-foreground">Atributo: <code className="font-mono text-xs">data-fc-upsell-video-url</code></p>
                         </div>
                         <div className="space-y-2">
                             <Label>Texto do Botão</Label>
                             <Input placeholder="Sim, eu quero!" value={config.upsell?.buttonText || ''} onChange={e => handleConfigChange('upsell.buttonText', e.target.value)} />
+                            <p className="text-xs text-muted-foreground">Atributo: <code className="font-mono text-xs">data-fc-upsell-button-text</code></p>
+                        </div>
+                        <div className="space-y-2 col-span-full">
+                            <Label>URL Checkout Upsell</Label>
+                            <Input placeholder="https://pay.example.com/upsell" value={config.upsell?.checkoutUrl || ''} onChange={e => handleConfigChange('upsell.checkoutUrl', e.target.value)} />
+                            <p className="text-xs text-muted-foreground">Atributo: <code className="font-mono text-xs">data-fc-upsell-checkout-url</code></p>
                         </div>
                     </CardContent>
                 )}
@@ -343,22 +353,26 @@ export default function SettingsPage() {
                     </div>
                 </CardHeader>
                 {config.downsell?.enabled && (
-                    <CardContent className="grid md:grid-cols-2 gap-4">
+                    <CardContent className="grid md:grid-cols-2 gap-6">
                          <div className="space-y-2">
                             <Label>Título</Label>
                             <Input placeholder="Título do Downsell" value={config.downsell?.title || ''} onChange={e => handleConfigChange('downsell.title', e.target.value)} />
+                             <p className="text-xs text-muted-foreground">Atributo: <code className="font-mono text-xs">data-fc-downsell-title</code></p>
                         </div>
                         <div className="space-y-2">
                             <Label>Texto do Botão</Label>
                             <Input placeholder="Aproveitar oferta" value={config.downsell?.buttonText || ''} onChange={e => handleConfigChange('downsell.buttonText', e.target.value)} />
+                             <p className="text-xs text-muted-foreground">Atributo: <code className="font-mono text-xs">data-fc-downsell-button-text</code></p>
                         </div>
                         <div className="space-y-2 col-span-full">
                             <Label>Corpo do Texto</Label>
                             <Textarea placeholder="Descreva a oferta de downsell..." value={config.downsell?.body || ''} onChange={e => handleConfigChange('downsell.body', e.target.value)} />
+                             <p className="text-xs text-muted-foreground">Atributo: <code className="font-mono text-xs">data-fc-downsell-body</code></p>
                         </div>
                         <div className="space-y-2 col-span-full">
                             <Label>URL Checkout Downsell</Label>
                             <Input placeholder="https://pay.example.com/downsell" value={config.downsell?.checkoutUrl || ''} onChange={e => handleConfigChange('downsell.checkoutUrl', e.target.value)} />
+                            <p className="text-xs text-muted-foreground">Atributo: <code className="font-mono text-xs">data-fc-downsell-checkout-url</code></p>
                         </div>
                     </CardContent>
                 )}
@@ -386,28 +400,11 @@ export default function SettingsPage() {
                     </div>
                      <h3 className="font-semibold">Como Marcar Eventos</h3>
                      <p className="text-sm text-muted-foreground">Use estes atributos HTML para rastrear ações específicas dos usuários.</p>
-                     <ul className="space-y-2 text-sm">
-                        <li><code className="bg-muted text-muted-foreground font-mono p-1 rounded-md">data-fc-event="nome_do_evento"</code> para eventos genéricos (ex: `cta_click`).</li>
-                        <li><code className="bg-muted text-muted-foreground font-mono p-1 rounded-md">data-fc-step="slug_da_etapa"</code> para funis multi-etapa na mesma URL (ex: quiz).</li>
-                        <li><code className="bg-muted text-muted-foreground font-mono p-1 rounded-md">data-fc-label="texto_do_label"</code> para diferenciar cliques no mesmo tipo de evento (ex: perguntas de um FAQ).</li>
+                     <ul className="space-y-2 text-sm list-disc pl-5 text-muted-foreground">
+                        <li><code className="font-mono bg-muted text-muted-foreground p-1 rounded-md">data-fc-event="nome_do_evento"</code>: Para rastrear eventos genéricos como <code className="font-mono text-xs">cta_click</code>.</li>
+                        <li><code className="font-mono bg-muted text-muted-foreground p-1 rounded-md">data-fc-step="slug_da_etapa"</code>: Para rastrear o avanço em funis de página única, como um quiz. Use o "slug" da etapa que você configurou.</li>
+                        <li><code className="font-mono bg-muted text-muted-foreground p-1 rounded-md">data-fc-label="texto_do_label"</code>: Para diferenciar cliques no mesmo tipo de evento. Ex: em um FAQ, use o texto da pergunta como label.</li>
                      </ul>
-
-                     <h3 className="font-semibold pt-4">Endpoint de Configuração Pública</h3>
-                     <p className="text-sm text-muted-foreground">Use esta URL para buscar a configuração da operação (steps, config) via API no seu frontend.</p>
-                      <div className="relative rounded-md bg-background/50 p-4 border border-border flex items-center gap-2">
-                        <LinkIcon className="h-4 w-4 text-muted-foreground"/>
-                        <pre className="text-sm text-foreground overflow-x-auto flex-1">
-                            <code>{configUrl}</code>
-                        </pre>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={() => copyToClipboard(configUrl, "URL da API copiada.")}
-                            >
-                            <Copy className="h-4 w-4" />
-                        </Button>
-                    </div>
                 </CardContent>
             </Card>
         </TabsContent>
@@ -435,7 +432,7 @@ export default function SettingsPage() {
                     </div>
                     <h3 className="font-semibold pt-4">Como Funciona</h3>
                      <p className="text-sm text-muted-foreground">
-                        Basta colar o URL acima no campo de webhook do seu gateway de pagamento (para eventos de "venda aprovada" ou similar). O sistema usará a chave na URL para identificar sua operação. O valor da venda será extraído automaticamente de campos comuns como `revenueCents` ou `amount`.
+                        Cole o URL acima no campo de webhook do seu gateway de pagamento (para eventos de "venda aprovada" ou similar). O sistema usará a chave na URL para identificar sua operação. O valor da venda será extraído automaticamente de campos comuns como `revenueCents` ou `amount`.
                      </p>
                 </CardContent>
             </Card>
