@@ -392,14 +392,14 @@ export default function OperationDashboardPage() {
                 </div>
 
                 {isDataLoading ? (
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <Skeleton className="h-32" />
                         <Skeleton className="h-32" />
                         <Skeleton className="h-32" />
                         <Skeleton className="h-32" />
                     </div>
                 ) : (
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <Card className="bg-card/50 border-border">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                                 <CardTitle className="text-sm font-medium">Faturamento Total</CardTitle>
@@ -447,14 +447,16 @@ export default function OperationDashboardPage() {
                 
                 <div className="mt-8">
                 <Tabs defaultValue="funnel">
-                    <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 md:grid-cols-6">
-                        <TabsTrigger value="funnel">Funil</TabsTrigger>
-                        <TabsTrigger value="charts">Gráficos</TabsTrigger>
-                        <TabsTrigger value="campaigns">Campanhas</TabsTrigger>
-                        <TabsTrigger value="behavior">Comportamento</TabsTrigger>
-                        <TabsTrigger value="finance">Financeiro</TabsTrigger>
-                        <TabsTrigger value="events">Eventos</TabsTrigger>
-                    </TabsList>
+                    <ScrollArea className="w-full whitespace-nowrap">
+                        <TabsList className="grid w-full grid-cols-1 sm:w-auto sm:grid-cols-2 md:grid-cols-6">
+                            <TabsTrigger value="funnel">Funil</TabsTrigger>
+                            <TabsTrigger value="charts">Gráficos</TabsTrigger>
+                            <TabsTrigger value="campaigns">Campanhas</TabsTrigger>
+                            <TabsTrigger value="behavior">Comportamento</TabsTrigger>
+                            <TabsTrigger value="finance">Financeiro</TabsTrigger>
+                            <TabsTrigger value="events">Eventos</TabsTrigger>
+                        </TabsList>
+                    </ScrollArea>
                     <TabsContent value="funnel" className="mt-4">
                         <Card className="bg-card/50 border-border">
                             <CardHeader>
@@ -500,6 +502,7 @@ export default function OperationDashboardPage() {
                             </CardHeader>
                             <CardContent>
                                 {isDataLoading ? <Skeleton className="h-64" /> : (
+                                    <ScrollArea className="w-full whitespace-nowrap">
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
@@ -531,6 +534,7 @@ export default function OperationDashboardPage() {
                                             )}
                                         </TableBody>
                                     </Table>
+                                    </ScrollArea>
                                 )}
                             </CardContent>
                         </Card>
