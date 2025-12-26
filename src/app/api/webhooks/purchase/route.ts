@@ -4,43 +4,43 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { initializeAdminApp } from '@/firebase/admin';
 
-// Initialize Firebase Admin SDK
-// A inicialização é movida para dentro da função para ser chamada sob demanda.
-// const db = getFirestore();
-
 interface PurchaseWebhookPayload {
-  publicKey: string; // A chave pública da operação, ESSENCIAL.
-  revenueCents: number; // O faturamento da compra em centavos, ESSENCIAL.
-  // O restante do payload pode ter qualquer formato, dependendo do gateway.
-  // Usamos [key: string]: any; para capturar todos os outros campos.
+  // We expect any payload, but revenueCents is still useful if present
+  revenueCents?: number;
   [key: string]: any;
 }
 
 /**
- * Lida com webhooks de provedores de pagamento para rastrear compras.
- * Este é um método mais confiável do que eventos de pixel do lado do cliente.
+ * Handles webhooks from payment providers to track purchases.
+ * This is a more reliable method than client-side pixel events.
  * 
- * Para adaptar ao seu gateway:
- * 1. Configure a URL deste webhook no seu provedor de pagamento.
- * 2. Certifique-se de que o payload enviado pelo gateway contenha os campos:
- *    - `publicKey`: A chave pública da sua operação no FunnelControl.
- *    - `revenueCents`: O valor da venda em centavos.
- * 3. Se os nomes dos campos forem diferentes (ex: `public_key` ou `amount`),
- *    você precisará ajustar o código abaixo para mapear os nomes corretos.
+ * To adapt to your gateway:
+ * 1. Configure this webhook URL in your payment provider.
+ * 2. Ensure the URL includes the operation's public key as a query parameter:
+ *    `.../api/webhooks/purchase?key=fc_pk_...`
+ * 3. The system will attempt to find a `revenueCents` field in the payload.
+ *    If your gateway uses a different field name (e.g., `amount`), you may
+ *    need to adjust the code below to map the correct field.
  */
 export async function POST(req: NextRequest) {
   try {
     initializeAdminApp();
     const db = getFirestore();
+    
+    // 1. Extract public key from the URL query parameter
+    const { searchParams } = new URL(req.url);
+    const publicKey = searchParams.get('key');
+    
+    if (!publicKey) {
+      return NextResponse.json({ error: 'A chave pública (key) é obrigatória no parâmetro da URL.' }, { status: 400 });
+    }
+    
     const body = (await req.json()) as PurchaseWebhookPayload;
 
-    const { publicKey, revenueCents, ...restPayload } = body;
+    // Attempt to extract revenue from common fields, fall back to 0
+    const revenueCents = body.revenueCents ?? body.amount_cents ?? body.amount ?? 0;
 
-    if (!publicKey || revenueCents === undefined) {
-      return NextResponse.json({ error: 'Os campos `publicKey` e `revenueCents` são obrigatórios.' }, { status: 400 });
-    }
-
-    // 1. Encontrar a operação associada à chave pública
+    // 2. Find the operation associated with the public key
     const publicKeysQuery = db.collection('publicKeys').where('publicKey', '==', publicKey).limit(1);
     const publicKeySnapshot = await publicKeysQuery.get();
 
@@ -52,17 +52,17 @@ export async function POST(req: NextRequest) {
     const { ownerId, operationId } = publicKeyDoc.data()!;
     const operationRef = db.doc(`users/${ownerId}/operations/${operationId}`);
 
-    // 2. Criar o evento de compra
+    // 3. Create the purchase event
     const eventId = db.collection('events').doc().id;
     const eventData = {
       type: 'purchase',
-      source: 'webhook', // Diferencia de eventos baseados em pixel
+      source: 'webhook', // Differentiates from pixel-based events
       ts: FieldValue.serverTimestamp(),
       day: new Date().toISOString().split('T')[0], // YYYY-MM-DD
       payload: {
-        revenueCents,
-        // Salva todo o resto do payload do webhook para auditoria e flexibilidade
-        ...restPayload, 
+        revenueCents: Number(revenueCents) || 0,
+        // Save the entire webhook payload for audit and flexibility
+        webhookData: body, 
       },
       operationId,
       ownerId,
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
 
     const eventRef = operationRef.collection('events').doc(eventId);
 
-    // 3. Atualizar as estatísticas diárias em um batch
+    // 4. Update daily stats in a batch
     const statsDayId = eventData.day;
     const statsDayRef = operationRef.collection('statsDays').doc(statsDayId);
 

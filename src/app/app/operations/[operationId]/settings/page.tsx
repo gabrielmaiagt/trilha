@@ -171,7 +171,7 @@ export default function SettingsPage() {
   
   const pixelScript = `<script src="${typeof window !== 'undefined' ? window.location.origin : ''}/fc.js" data-fc-key="${operation?.publicKey}"></script>`;
   const configUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/api/public/config?key=${operation?.publicKey}`;
-  const webhookUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/api/webhooks/purchase`;
+  const webhookUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/api/webhooks/purchase?key=${operation?.publicKey}`;
 
 
   if (isLoadingOperation) {
@@ -415,10 +415,10 @@ export default function SettingsPage() {
             <Card className="bg-card/50 border-border">
                 <CardHeader>
                     <CardTitle>Webhook de Vendas</CardTitle>
-                    <CardDescription>Use este endpoint para receber notificações de vendas do seu gateway de pagamento.</CardDescription>
+                    <CardDescription>Configure este URL único no seu gateway de pagamento para rastrear vendas de forma confiável.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                     <h3 className="font-semibold">URL do Webhook</h3>
+                     <h3 className="font-semibold">Seu URL Único de Webhook</h3>
                      <div className="relative rounded-md bg-background/50 p-4 border border-border flex items-center gap-2">
                         <Share2 className="h-4 w-4 text-muted-foreground"/>
                         <pre className="text-sm text-foreground overflow-x-auto flex-1">
@@ -433,13 +433,10 @@ export default function SettingsPage() {
                             <Copy className="h-4 w-4" />
                         </Button>
                     </div>
-                    <h3 className="font-semibold pt-4">Payload Obrigatório</h3>
-                     <p className="text-sm text-muted-foreground">Seu gateway deve enviar um JSON via POST contendo os seguintes campos:</p>
-                     <div className="relative rounded-md bg-background/50 p-4 border border-border">
-                        <pre className="text-sm text-foreground overflow-x-auto">
-                        <code>{`{\n  "publicKey": "fc_pk_...",\n  "revenueCents": 9700,\n  "qualquer_outro_dado": "será salvo"\n}`}</code>
-                        </pre>
-                     </div>
+                    <h3 className="font-semibold pt-4">Como Funciona</h3>
+                     <p className="text-sm text-muted-foreground">
+                        Basta colar o URL acima no campo de webhook do seu gateway de pagamento (para eventos de "venda aprovada" ou similar). O sistema usará a chave na URL para identificar sua operação. O valor da venda será extraído automaticamente de campos comuns como `revenueCents` ou `amount`.
+                     </p>
                 </CardContent>
             </Card>
         </TabsContent>
