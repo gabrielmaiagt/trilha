@@ -80,13 +80,14 @@ export default function OperationsPage() {
         },
         body: JSON.stringify(values),
       });
+      
+      const responseData = await response.json();
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Falha ao criar operação.');
+        throw new Error(responseData.error || 'Falha ao criar operação.');
       }
 
-      const { operationId } = await response.json();
+      const { operationId } = responseData;
 
       toast({
         title: "Operação criada com sucesso!",
