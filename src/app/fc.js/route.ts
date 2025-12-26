@@ -105,6 +105,8 @@ export async function GET() {
 
   // --- TRACKING LOGIC ---
   function trackPageView() {
+    // Reset scroll tracking for the new page/view
+    trackedScrollDepths = {};
     sendEvent('page_view');
   }
 
@@ -135,15 +137,20 @@ export async function GET() {
     const eventName = target.getAttribute('data-fc-event');
     const stepSlug = target.getAttribute('data-fc-step');
     const label = target.getAttribute('data-fc-label');
+    const payload = {};
+    if(label) payload.label = label;
+
 
     if (eventName) {
-      const payload = {};
-      if(label) payload.label = label;
       sendEvent(eventName, payload);
     }
 
     if (stepSlug) {
-      sendEvent('step_view', { stepSlug: stepSlug, label: label || target.innerText });
+      payload.stepSlug = stepSlug;
+      if (!label && target.innerText) {
+        payload.label = target.innerText;
+      }
+      sendEvent('step_view', payload);
     }
   }
 
@@ -178,22 +185,16 @@ export async function GET() {
     const originalPushState = history.pushState;
     history.pushState = function(...args) {
       originalPushState.apply(this, args);
-      // Reset scroll tracking for the new page
-      trackedScrollDepths = {};
       trackPageView();
     };
 
     const originalReplaceState = history.replaceState;
     history.replaceState = function(...args) {
         originalReplaceState.apply(this, args);
-        // Reset scroll tracking for the new page
-        trackedScrollDepths = {};
         trackPageView();
     };
 
     window.addEventListener('popstate', () => {
-        // Reset scroll tracking for the new page
-        trackedScrollDepths = {};
         trackPageView();
     });
 
