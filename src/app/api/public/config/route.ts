@@ -6,6 +6,9 @@ import { initializeAdminApp } from '@/firebase/admin';
 
 export async function GET(req: NextRequest) {
     try {
+        initializeAdminApp();
+        const db = getFirestore();
+
         const { searchParams } = new URL(req.url);
         const publicKey = searchParams.get('key');
 
@@ -13,19 +16,16 @@ export async function GET(req: NextRequest) {
             return NextResponse.json({ error: 'Public key is required' }, { status: 400 });
         }
 
-        // Initialize Admin SDK inside the handler
-        initializeAdminApp();
-        const db = getFirestore();
+        // 1. Find the operation associated with the public key
+        const publicKeyQuery = db.collection('publicKeys').where('publicKey', '==', publicKey).limit(1);
+        const publicKeySnapshot = await publicKeyQuery.get();
 
-        // 1. Find the operation details from the public key
-        const publicKeyRef = db.collection('publicKeys').doc(publicKey);
-        const publicKeyDoc = await publicKeyRef.get();
-
-        if (!publicKeyDoc.exists) {
+        if (publicKeySnapshot.empty) {
             return NextResponse.json({ error: 'Invalid public key' }, { status: 403 });
         }
 
-        const { ownerId, operationId } = publicKeyDoc.data()!;
+        const publicKeyData = publicKeySnapshot.docs[0].data();
+        const { ownerId, operationId } = publicKeyData;
 
         // 2. Fetch the operation document
         const operationRef = db.doc(`users/${ownerId}/operations/${operationId}`);
@@ -37,10 +37,10 @@ export async function GET(req: NextRequest) {
 
         const operationData = operationDoc.data();
 
-        // 3. Return only the public-safe configuration (steps and config object)
+        // 3. Return the public-facing config
         const publicConfig = {
-            steps: operationData.steps || [],
-            config: operationData.config || {},
+            steps: operationData?.steps || [],
+            config: operationData?.config || {},
         };
 
         return NextResponse.json(publicConfig);
