@@ -65,10 +65,11 @@ export async function POST(req: NextRequest) {
         const newOperationRef = operationCollection.doc();
         const operationId = newOperationRef.id;
         
-        // Generate a unique ID for the public key document itself
-        const publicKeyRef = db.collection('publicKeys').doc();
-        const publicKey = `fc_pk_${publicKeyRef.id}`;
-        
+        // Generate a unique public key
+        const uniqueIdForPublicKey = db.collection('_').doc().id;
+        const publicKey = `fc_pk_${uniqueIdForPublicKey}`;
+        const publicKeyRef = db.collection('publicKeys').doc(publicKey);
+
         const operationData = {
             operationId: operationId,
             ownerId: userId,
@@ -85,7 +86,7 @@ export async function POST(req: NextRequest) {
         };
 
         const publicKeyData = {
-            publicKey,
+            publicKey: publicKey,
             ownerId: userId,
             operationId: operationId,
             createdAt: serverTimestamp(),
@@ -94,7 +95,7 @@ export async function POST(req: NextRequest) {
         // Use a batch to write both documents atomically
         const batch = db.batch();
         batch.set(newOperationRef, operationData);
-        batch.set(db.collection('publicKeys').doc(publicKey), publicKeyData);
+        batch.set(publicKeyRef, publicKeyData);
         await batch.commit();
 
         return NextResponse.json({ success: true, operationId: operationId }, { status: 201 });
