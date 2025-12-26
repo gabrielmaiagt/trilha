@@ -4,6 +4,7 @@ import { getFirestore, serverTimestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { initializeAdminApp } from '@/firebase/admin';
 
+
 const getTemplateSteps = (template: string) => {
     const randomId = () => crypto.randomUUID();
     switch (template) {
@@ -30,7 +31,7 @@ const getTemplateSteps = (template: string) => {
         case 'multistep':
             return [
                 { id: randomId(), order: 1, name: 'Formulário', stepSlug: 'form-start', matchType: 'URL', matchValue: '/form' },
-                { id: randomId(), order: 2, name: 'Etapa 1', stepSlug: 's1', matchType: 'STEP_SLUG', matchValue: 's1' },
+                { id- randomId(), order: 2, name: 'Etapa 1', stepSlug: 's1', matchType: 'STEP_SLUG', matchValue: 's1' },
                 { id: randomId(), order: 3, name: 'Etapa 2', stepSlug: 's2', matchType: 'STEP_SLUG', matchValue: 's2' },
                 { id: randomId(), order: 4, name: 'Finalizado', stepSlug: 'done', matchType: 'STEP_SLUG', matchValue: 'done' },
             ];
