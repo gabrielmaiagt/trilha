@@ -59,10 +59,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
 
   const isSettingsPage = isActive('/app/operations/[operationId]/settings');
   const isDashboardPage = isActive('/app/operations/[operationId]');
-  const isFinancePage = pathname?.includes('/finance');
-  const isEventsPage = pathname?.includes('/events');
   
-
   return (
     <SidebarProvider>
       <Sidebar side="left" variant="sidebar" collapsible="icon">
@@ -148,7 +145,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                     <SidebarMenuItem>
                         <SidebarMenuButton 
                             tooltip="Dashboard" 
-                            isActive={isDashboardPage && !isSettingsPage && !isFinancePage && !isEventsPage}
+                            isActive={isDashboardPage && !isSettingsPage}
                             onClick={() => router.push(getPath('/app/operations/[operationId]'))}
                         >
                             <BarChart3 />
@@ -163,26 +160,6 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                         >
                             <Settings />
                             <span>Etapas & Config</span>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                     <SidebarMenuItem>
-                        <SidebarMenuButton 
-                            tooltip="Financeiro" 
-                            isActive={isFinancePage}
-                            onClick={() => router.push(getPath('/app/operations/[operationId]'))}
-                        >
-                            <Wallet />
-                            <span>Financeiro</span>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                     <SidebarMenuItem>
-                        <SidebarMenuButton 
-                            tooltip="Eventos" 
-                            isActive={isEventsPage}
-                            onClick={() => router.push(getPath('/app/operations/[operationId]'))}
-                        >
-                            <List />
-                            <span>Eventos</span>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </>
@@ -222,9 +199,11 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             <DropdownMenuContent className="w-56 mb-2" side="top" align="start">
               <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <UserCircle className="mr-2 h-4 w-4" />
-                <span>Perfil</span>
+              <DropdownMenuItem asChild>
+                <Link href="/app/account">
+                    <UserCircle className="mr-2 h-4 w-4" />
+                    <span>Perfil</span>
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />
