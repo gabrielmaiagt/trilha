@@ -6,7 +6,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { initializeAdminApp } from '@/firebase/admin';
 
 const getTemplateSteps = (template: string, db: ReturnType<typeof getFirestore>) => {
-    const randomId = () => db.collection('id').doc().id;
+    const randomId = () => db.collection('_').doc().id; // Generate a random ID using a dummy collection
     switch (template) {
         case 'lp':
             return [
@@ -41,16 +41,16 @@ const getTemplateSteps = (template: string, db: ReturnType<typeof getFirestore>)
 };
 
 export async function POST(req: NextRequest) {
-    initializeAdminApp();
-    const db = getFirestore();
-    const auth = getAuth();
-        
-    const authToken = req.headers.get('authorization')?.split('Bearer ')[1];
-    if (!authToken) {
-        return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    }
-
     try {
+        initializeAdminApp();
+        const db = getFirestore();
+        const auth = getAuth();
+            
+        const authToken = req.headers.get('authorization')?.split('Bearer ')[1];
+        if (!authToken) {
+            return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+        }
+
         const decodedToken = await auth.verifyIdToken(authToken);
         const userId = decodedToken.uid;
 
@@ -66,10 +66,9 @@ export async function POST(req: NextRequest) {
         const operationId = newOperationRef.id;
         
         // Generate a unique ID for the public key document itself
-        const publicKeyId = db.collection('publicKeys').doc().id;
-        const publicKey = `fc_pk_${publicKeyId}`;
-        const publicKeyRef = db.collection('publicKeys').doc(publicKey);
-
+        const publicKeyRef = db.collection('publicKeys').doc();
+        const publicKey = `fc_pk_${publicKeyRef.id}`;
+        
         const operationData = {
             operationId: operationId,
             ownerId: userId,
@@ -95,13 +94,13 @@ export async function POST(req: NextRequest) {
         // Use a batch to write both documents atomically
         const batch = db.batch();
         batch.set(newOperationRef, operationData);
-        batch.set(publicKeyRef, publicKeyData);
+        batch.set(db.collection('publicKeys').doc(publicKey), publicKeyData);
         await batch.commit();
 
         return NextResponse.json({ success: true, operationId: operationId }, { status: 201 });
 
     } catch (error: any) {
         console.error('API Error - Create Operation:', error);
-        return NextResponse.json({ error: 'Erro interno do servidor', details: error.message }, { status: 500 });
+        return NextResponse.json({ error: 'Erro interno do servidor.', details: error.message }, { status: 500 });
     }
 }
