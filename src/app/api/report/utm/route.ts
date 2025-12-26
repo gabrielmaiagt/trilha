@@ -96,8 +96,8 @@ export async function GET(req: NextRequest) {
         
         return NextResponse.json(result);
 
-    } catch (error) {
+    } catch (error: any) {
         console.error("UTM Report Error:", error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ error: 'Internal Server Error', details: error.message }, { status: 500 });
     }
 }
