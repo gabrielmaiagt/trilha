@@ -5,11 +5,6 @@ import { getFirestore, serverTimestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { initializeAdminApp } from '@/firebase/admin';
 
-// Initialize Firebase Admin SDK
-// initializeAdminApp(); - Moved initialization to inside the function
-// const db = getFirestore(); - Moved initialization to inside the function
-// const auth = getAuth(); - Moved initialization to inside the function
-
 const getTemplateSteps = (template: string, db: ReturnType<typeof getFirestore>) => {
     const randomId = () => db.collection('id').doc().id;
     switch (template) {
@@ -46,31 +41,34 @@ const getTemplateSteps = (template: string, db: ReturnType<typeof getFirestore>)
 };
 
 export async function POST(req: NextRequest) {
-    initializeAdminApp();
-    const db = getFirestore();
-    const auth = getAuth();
-    
-    const authToken = req.headers.get('authorization')?.split('Bearer ')[1];
-    if (!authToken) {
-        return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    }
-
-    let decodedToken;
     try {
-        decodedToken = await auth.verifyIdToken(authToken);
-    } catch (error) {
-        return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-    }
-    const userId = decodedToken.uid;
+        initializeAdminApp();
+        const db = getFirestore();
+        const auth = getAuth();
+        
+        const authToken = req.headers.get('authorization')?.split('Bearer ')[1];
+        if (!authToken) {
+            return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+        }
 
-    try {
+        let decodedToken;
+        try {
+            decodedToken = await auth.verifyIdToken(authToken);
+        } catch (error) {
+            console.error('API Error - Token Verification:', error);
+            return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
+        }
+        const userId = decodedToken.uid;
+
         const { name, domain, template } = await req.json();
 
         if (!name || !domain || !template) {
             return NextResponse.json({ error: 'Campos obrigatórios ausentes.' }, { status: 400 });
         }
 
-        const publicKey = `fc_pk_${db.collection('id').doc().id}`;
+        // Generate references and IDs first
+        const publicKeyRef = db.collection('publicKeys').doc();
+        const publicKey = `fc_pk_${publicKeyRef.id}`;
         
         const operationCollection = db.collection(`users/${userId}/operations`);
         const newOperationRef = operationCollection.doc();
@@ -91,8 +89,8 @@ export async function POST(req: NextRequest) {
             updatedAt: serverTimestamp(),
         };
 
-        const publicKeyRef = db.doc(`publicKeys/${publicKey}`);
         const publicKeyData = {
+            publicKey, // Store the full key string
             ownerId: userId,
             operationId: operationId,
             createdAt: serverTimestamp(),
@@ -108,6 +106,6 @@ export async function POST(req: NextRequest) {
 
     } catch (error: any) {
         console.error('API Error - Create Operation:', error);
-        return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
+        return NextResponse.json({ error: 'Erro interno do servidor', details: error.message }, { status: 500 });
     }
 }
