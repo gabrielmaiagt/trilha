@@ -10,7 +10,7 @@ import {
   SidebarProvider,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { Settings, BarChart3, LogOut, Package, UserCircle, Rocket } from 'lucide-react';
+import { Settings, BarChart3, LogOut, Package, UserCircle, Rocket, Wallet, List } from 'lucide-react';
 import { useAuth, useUser } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -41,6 +41,10 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
 
   const isActive = (path: string) => {
     if(path.includes('[operationId]') && operationId) {
+        // Special case for dashboard to avoid matching settings page
+        if(path.endsWith('[operationId]')) {
+            return pathname === path.replace('[operationId]', operationId);
+        }
         return pathname.startsWith(path.replace('[operationId]', operationId));
     }
     return pathname === path;
@@ -52,6 +56,12 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
     }
     return path;
   }
+
+  const isSettingsPage = isActive('/app/operations/[operationId]/settings');
+  const isDashboardPage = isActive('/app/operations/[operationId]');
+  const isFinancePage = pathname?.includes('/finance');
+  const isEventsPage = pathname?.includes('/events');
+  
 
   return (
     <SidebarProvider>
@@ -138,21 +148,41 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                     <SidebarMenuItem>
                         <SidebarMenuButton 
                             tooltip="Dashboard" 
-                            isActive={isActive('/app/operations/[operationId]')}
+                            isActive={isDashboardPage && !isSettingsPage && !isFinancePage && !isEventsPage}
                             onClick={() => router.push(getPath('/app/operations/[operationId]'))}
                         >
                             <BarChart3 />
                             <span>Dashboard</span>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
-                    <SidebarMenuItem>
+                     <SidebarMenuItem>
                         <SidebarMenuButton 
-                            tooltip="Configurações" 
-                            isActive={isActive('/app/operations/[operationId]/settings')}
+                            tooltip="Etapas & Config" 
+                            isActive={isSettingsPage}
                             onClick={() => router.push(getPath('/app/operations/[operationId]/settings'))}
                         >
                             <Settings />
-                            <span>Configurações</span>
+                            <span>Etapas & Config</span>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                     <SidebarMenuItem>
+                        <SidebarMenuButton 
+                            tooltip="Financeiro" 
+                            isActive={isFinancePage}
+                            onClick={() => router.push(getPath('/app/operations/[operationId]'))}
+                        >
+                            <Wallet />
+                            <span>Financeiro</span>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                     <SidebarMenuItem>
+                        <SidebarMenuButton 
+                            tooltip="Eventos" 
+                            isActive={isEventsPage}
+                            onClick={() => router.push(getPath('/app/operations/[operationId]'))}
+                        >
+                            <List />
+                            <span>Eventos</span>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </>
