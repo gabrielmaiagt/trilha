@@ -70,7 +70,7 @@ export default function OperationsPage() {
   } = form;
 
   const onSubmit: SubmitHandler<OperationFormValues> = async (values) => {
-    if (!user || !tokenResult) {
+    if (!user) {
         toast({
             variant: "destructive",
             title: "Erro de autenticação",
@@ -80,7 +80,7 @@ export default function OperationsPage() {
     }
 
     try {
-      const token = await tokenResult.token;
+      const token = await user.getIdToken(true);
       const response = await fetch('/api/operations', {
         method: 'POST',
         headers: {
