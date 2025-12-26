@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { useCollection, useFirestore, useUser } from '@/firebase';
-import { collection, addDoc, serverTimestamp, doc, setDoc } from 'firebase/firestore';
+import { useCollection, useUser } from '@/firebase';
+import { collection } from 'firebase/firestore';
 import { PlusCircle, Loader2, LayoutTemplate, Link as LinkIcon, Settings, BarChart3 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -18,7 +18,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { useMemoFirebase } from '@/firebase/provider';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { toast } from '@/hooks/use-toast';
 
 const operationSchema = z.object({
@@ -38,8 +37,7 @@ const templates = [
 ];
 
 export default function OperationsPage() {
-  const { user } = useUser();
-  const firestore = useFirestore();
+  const { user, token, firestore } = useUser();
   const router = useRouter();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -63,75 +61,33 @@ export default function OperationsPage() {
     formState: { isSubmitting },
   } = form;
 
-  const getTemplateSteps = (template: string) => {
-    switch (template) {
-      case 'lp':
-        return [
-          { id: crypto.randomUUID(), order: 1, name: 'Landing Page', stepSlug: 'lp', matchType: 'URL', matchValue: '/' },
-          { id: crypto.randomUUID(), order: 2, name: 'Checkout', stepSlug: 'checkout', matchType: 'URL', matchValue: '/checkout' },
-          { id: crypto.randomUUID(), order: 3, name: 'Obrigado', stepSlug: 'obrigado', matchType: 'URL', matchValue: '/obrigado' },
-        ];
-      case 'vsl':
-        return [
-          { id: crypto.randomUUID(), order: 1, name: 'VSL', stepSlug: 'vsl', matchType: 'URL', matchValue: '/' },
-          { id: crypto.randomUUID(), order: 2, name: 'CTA Click', stepSlug: 'cta', matchType: 'EVENT', matchValue: 'cta_click' },
-          { id: crypto.randomUUID(), order: 3, name: 'Purchase', stepSlug: 'purchase', matchType: 'EVENT', matchValue: 'purchase' },
-        ];
-      case 'quiz':
-        return [
-            { id: crypto.randomUUID(), order: 1, name: 'Visita Quiz', stepSlug: 'quiz-start', matchType: 'URL', matchValue: '/quiz' },
-            { id: crypto.randomUUID(), order: 2, name: 'Pergunta 1', stepSlug: 'q1', matchType: 'STEP_SLUG', matchValue: 'q1' },
-            { id: crypto.randomUUID(), order: 3, name: 'Pergunta 2', stepSlug: 'q2', matchType: 'STEP_SLUG', matchValue: 'q2' },
-            { id: crypto.randomUUID(), order: 4, name: 'Resultado', stepSlug: 'result', matchType: 'STEP_SLUG', matchValue: 'result' },
-            { id: crypto.randomUUID(), order: 5, name: 'Compra', stepSlug: 'purchase', matchType: 'EVENT', matchValue: 'purchase' },
-        ];
-      case 'multistep':
-        return [
-            { id: crypto.randomUUID(), order: 1, name: 'Formulário', stepSlug: 'form-start', matchType: 'URL', matchValue: '/form' },
-            { id: crypto.randomUUID(), order: 2, name: 'Etapa 1', stepSlug: 's1', matchType: 'STEP_SLUG', matchValue: 's1' },
-            { id: crypto.randomUUID(), order: 3, name: 'Etapa 2', stepSlug: 's2', matchType: 'STEP_SLUG', matchValue: 's2' },
-            { id: crypto.randomUUID(), order: 4, name: 'Finalizado', stepSlug: 'done', matchType: 'STEP_SLUG', matchValue: 'done' },
-        ];
-      default:
-        return [];
-    }
-  };
-
-
   const onSubmit: SubmitHandler<OperationFormValues> = async (values) => {
-    if (!user || !firestore) return;
+    if (!user || !token) {
+        toast({
+            variant: "destructive",
+            title: "Erro de autenticação",
+            description: "Você não está autenticado. Faça login novamente.",
+        });
+        return;
+    }
 
     try {
-      const publicKey = `fc_pk_${crypto.randomUUID()}`;
-      
-      const operationCollection = collection(firestore, `users/${user.uid}/operations`);
-      const newOperationRef = doc(operationCollection);
-      const operationId = newOperationRef.id;
+      const response = await fetch('/api/operations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(values),
+      });
 
-      const operationData = {
-        operationId: operationId,
-        ownerId: user.uid,
-        name: values.name,
-        domain: values.domain,
-        template: values.template,
-        timezone: 'America/Sao_Paulo',
-        currency: 'BRL',
-        publicKey: publicKey,
-        steps: getTemplateSteps(values.template),
-        config: {},
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      };
-      
-      setDocumentNonBlocking(newOperationRef, operationData, {});
-      
-      const publicKeyRef = doc(firestore, `publicKeys/${publicKey}`);
-      setDocumentNonBlocking(publicKeyRef, {
-        ownerId: user.uid,
-        operationId: operationId,
-        createdAt: serverTimestamp(),
-      }, {});
-      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Falha ao criar operação.');
+      }
+
+      const { operationId } = await response.json();
+
       toast({
         title: "Operação criada com sucesso!",
         description: "Agora vamos configurar seu funil.",
@@ -140,15 +96,16 @@ export default function OperationsPage() {
       setIsDialogOpen(false);
       form.reset();
       router.push(`/app/onboarding/${operationId}`);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Erro ao criar operação:', error);
       toast({
         variant: "destructive",
         title: "Erro ao criar operação",
-        description: "Ocorreu um erro inesperado. Tente novamente.",
+        description: error.message || "Ocorreu um erro inesperado. Tente novamente.",
       });
     }
   };
+
 
   const renderContent = () => {
     if (isLoading) {
