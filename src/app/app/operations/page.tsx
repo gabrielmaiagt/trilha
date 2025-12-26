@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useCollection, useUser } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, DocumentData } from 'firebase/firestore';
 import { PlusCircle, Loader2, LayoutTemplate, Link as LinkIcon, Settings, BarChart3 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -28,6 +28,13 @@ const operationSchema = z.object({
 
 type OperationFormValues = z.infer<typeof operationSchema>;
 
+type Operation = {
+    id: string;
+    name: string;
+    domain: string;
+    template: string;
+}
+
 const templates = [
   { id: 'lp', name: 'LP (multi-página)' },
   { id: 'vsl', name: 'VSL (página única)' },
@@ -46,7 +53,7 @@ export default function OperationsPage() {
     return collection(firestore, `users/${user.uid}/operations`);
   }, [firestore, user]);
 
-  const { data: operations, isLoading } = useCollection<any>(operationsQuery);
+  const { data: operations, isLoading } = useCollection<Operation>(operationsQuery);
 
   const form = useForm<OperationFormValues>({
     resolver: zodResolver(operationSchema),

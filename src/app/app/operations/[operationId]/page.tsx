@@ -1,32 +1,24 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { useDoc, useFirestore, useUser, useCollection } from '@/firebase';
-import { doc, collection, query, where, getDocs, orderBy, limit, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useDoc, useFirestore, useUser } from '@/firebase';
+import { doc, collection, query, where, getDocs, orderBy, limit, addDoc, serverTimestamp, Timestamp, DocumentData } from 'firebase/firestore';
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import { useMemoFirebase } from '@/firebase/provider';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { DateRange } from 'react-day-picker';
 import { subDays, format } from 'date-fns';
-import { BarChart3, Users, Wallet, ShoppingCart, Loader2, ArrowRight, TrendingDown, TrendingUp, DollarSign, LineChart, Megaphone } from 'lucide-react';
+import { BarChart3, Users, Wallet, ShoppingCart, Loader2, ArrowRight, TrendingDown, DollarSign, LineChart, Megaphone } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ResponsiveContainer, BarChart, XAxis, YAxis, Tooltip, Bar, LineChart as RechartsLineChart, Line, CartesianGrid } from 'recharts';
+import { ResponsiveContainer, BarChart, XAxis, YAxis, Tooltip, Bar, LineChart as RechartsLineChart, Line, CartesianGrid, TooltipProps } from 'recharts';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Label } from '@/components/ui/label';
 
@@ -38,6 +30,12 @@ type Step = {
     matchType: 'URL' | 'REGEX' | 'EVENT' | 'STEP_SLUG';
     matchValue: string;
 };
+
+type Operation = {
+    id: string;
+    name: string;
+    steps: Step[];
+}
 
 type StatsDay = {
     id: string; // YYYY-MM-DD
@@ -65,6 +63,14 @@ type ManualRevenue = {
     note?: string;
 }
 
+type EventData = {
+    id: string;
+    type: string;
+    path: string;
+    utm?: { utm_campaign?: string };
+    ts: Timestamp;
+}
+
 type UtmReportData = {
     campaign: string;
     visitors: number;
@@ -80,7 +86,7 @@ const formatCurrency = (value: number) => {
     }).format(value / 100);
 };
 
-const ChartTooltipContent = ({ active, payload, label }: any) => {
+const ChartTooltipContent = ({ active, payload, label }: TooltipProps<number, string>) => {
     if (active && payload && payload.length) {
       return (
         <div className="rounded-lg border bg-background p-2 shadow-sm">
@@ -96,7 +102,7 @@ const ChartTooltipContent = ({ active, payload, label }: any) => {
                 Faturamento
               </span>
               <span className="font-bold">
-                {formatCurrency(payload[0].value)}
+                {formatCurrency(payload[0].value || 0)}
               </span>
             </div>
           </div>
@@ -106,7 +112,7 @@ const ChartTooltipContent = ({ active, payload, label }: any) => {
     return null;
   };
 
-const FunnelStepComponent = ({ steps, stats }: { steps: Step[], stats: any[] }) => {
+const FunnelStepComponent = ({ steps, stats }: { steps: Step[], stats: StatsDay[] }) => {
     if (steps.length === 0) {
         return (
             <div className="text-center py-10 text-muted-foreground">
@@ -162,16 +168,17 @@ const FunnelStepComponent = ({ steps, stats }: { steps: Step[], stats: any[] }) 
 export default function OperationDashboardPage() {
     const params = useParams();
     const { operationId } = params;
-    const { user } = useUser();
+    const { user, token } = useUser();
     const firestore = useFirestore();
     const [stats, setStats] = useState<StatsDay[]>([]);
     const [adSpend, setAdSpend] = useState<AdSpend[]>([]);
     const [manualRevenue, setManualRevenue] = useState<ManualRevenue[]>([]);
-    const [events, setEvents] = useState<any[]>([]);
+    const [events, setEvents] = useState<EventData[]>([]);
     const [utmReport, setUtmReport] = useState<UtmReportData[]>([]);
     const [isDataLoading, setIsDataLoading] = useState(true);
     const { toast } = useToast();
     const [newSpend, setNewSpend] = useState({ day: format(new Date(), 'yyyy-MM-dd'), amountCents: 0, note: '' });
+    const [isSpendDialogOpen, setIsSpendDialogOpen] = useState(false);
 
     const [dateRange, setDateRange] = useState<DateRange | undefined>({
         from: subDays(new Date(), 6),
@@ -183,7 +190,7 @@ export default function OperationDashboardPage() {
         return doc(firestore, `users/${user.uid}/operations/${operationId as string}`);
     }, [firestore, user, operationId]);
 
-    const { data: operation, isLoading: isOperationLoading } = useDoc<any>(operationRef);
+    const { data: operation, isLoading: isOperationLoading } = useDoc<Operation>(operationRef);
 
     const fetchAllData = useCallback(async () => {
         if (!operationRef || !dateRange?.from || !dateRange?.to) return;
@@ -197,38 +204,38 @@ export default function OperationDashboardPage() {
             { name: 'adSpend', setter: setAdSpend, orderByField: 'day' },
             { name: 'manualRevenue', setter: setManualRevenue, orderByField: 'day' },
             { name: 'events', setter: setEvents, orderByField: 'ts', limit: 50 },
-        ];
+        ] as const;
     
         try {
             await Promise.all(collectionsToFetch.map(async (c) => {
-                const q = c.limit 
-                    ? query(
-                        collection(operationRef, c.name),
-                        orderBy(c.orderByField, 'desc'),
-                        limit(c.limit)
-                      )
-                    : query(
-                        collection(operationRef, c.name),
-                        where(c.orderByField, '>=', c.name === 'events' ? dateRange.from : startDate),
-                        where(c.orderByField, '<=', c.name === 'events' ? dateRange.to : endDate),
-                        orderBy(c.orderByField, 'asc')
-                      );
+                 const collectionRef = collection(operationRef, c.name);
+                 let q;
+
+                if (c.name === 'events') {
+                     q = query(collectionRef, orderBy(c.orderByField, 'desc'), limit(c.limit as number));
+                } else {
+                     q = query(collectionRef, where(c.orderByField, '>=', startDate), where(c.orderByField, '<=', endDate), orderBy(c.orderByField, 'asc'));
+                }
 
                 const snapshot = await getDocs(q);
-                const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() as DocumentData }));
                 c.setter(data as any);
             }));
 
             // Fetch UTM report
-            const from = dateRange.from.toISOString();
-            const to = dateRange.to.toISOString();
-            const response = await fetch(`/api/report/utm?operationId=${operationId}&from=${from}&to=${to}`);
-            if (response.ok) {
-                const reportData = await response.json();
-                setUtmReport(reportData);
-            } else {
-                console.error("Failed to fetch UTM report");
-                setUtmReport([]);
+            if (token) {
+                const from = dateRange.from.toISOString();
+                const to = dateRange.to.toISOString();
+                const response = await fetch(`/api/report/utm?operationId=${operationId}&from=${from}&to=${to}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (response.ok) {
+                    const reportData: UtmReportData[] = await response.json();
+                    setUtmReport(reportData);
+                } else {
+                    console.error("Failed to fetch UTM report");
+                    setUtmReport([]);
+                }
             }
 
         } catch (error) {
@@ -237,7 +244,7 @@ export default function OperationDashboardPage() {
         } finally {
             setIsDataLoading(false);
         }
-    }, [operationRef, dateRange, toast, operationId]);
+    }, [operationRef, dateRange, toast, operationId, token]);
 
     useEffect(() => {
         fetchAllData();
@@ -256,17 +263,17 @@ export default function OperationDashboardPage() {
         );
 
         const totalManualRevenue = manualRevenue.reduce((acc, item) => acc + item.amountCents, 0);
-        const totalAdSpend = adSpend.reduce((acc, item) => acc + item.amountCents, 0);
+        const totalAdSpendValue = adSpend.reduce((acc, item) => acc + item.amountCents, 0);
 
-        const totalRevenue = aggregatedStats.revenueCents + totalManualRevenue;
-        const totalProfit = totalRevenue - totalAdSpend;
+        const totalRevenueValue = aggregatedStats.revenueCents + totalManualRevenue;
+        const totalProfitValue = totalRevenueValue - totalAdSpendValue;
 
         return { 
-            totalRevenue, 
+            totalRevenue: totalRevenueValue, 
             totalPurchases: aggregatedStats.purchases, 
             totalSessions: aggregatedStats.sessions,
-            totalAdSpend,
-            totalProfit
+            totalAdSpend: totalAdSpendValue,
+            totalProfit: totalProfitValue
         };
     }, [stats, adSpend, manualRevenue]);
 
@@ -287,17 +294,17 @@ export default function OperationDashboardPage() {
 
 
     const { scrollData, faqData } = useMemo(() => {
-        const scrollData: Record<string, Record<string, number>> = {};
-        const faqData: Record<string, number> = {};
+        const scrollMap: Record<string, Record<string, number>> = {};
+        const faqMap: Record<string, number> = {};
         
         stats.forEach(day => {
           // Aggregate Scroll Data
           if (day.scroll) {
             Object.entries(day.scroll).forEach(([path, depths]) => {
               const cleanPath = path.replace(/_/g, '/') || '/';
-              if (!scrollData[cleanPath]) scrollData[cleanPath] = {};
+              if (!scrollMap[cleanPath]) scrollMap[cleanPath] = {};
               Object.entries(depths).forEach(([depth, count]) => {
-                scrollData[cleanPath][depth] = (scrollData[cleanPath][depth] || 0) + count;
+                scrollMap[cleanPath][depth] = (scrollMap[cleanPath][depth] || 0) + count;
               });
             });
           }
@@ -306,14 +313,14 @@ export default function OperationDashboardPage() {
           if (day.faqClicks) {
             Object.entries(day.faqClicks).forEach(([label, count]) => {
               const cleanLabel = label.replace(/_/g, ' ');
-              faqData[cleanLabel] = (faqData[cleanLabel] || 0) + count;
+              faqMap[cleanLabel] = (faqMap[cleanLabel] || 0) + count;
             });
           }
         });
       
-        const sortedFaq = Object.entries(faqData).sort(([, a], [, b]) => b - a);
+        const sortedFaq = Object.entries(faqMap).sort(([, a], [, b]) => b - a);
 
-        return { scrollData, faqData: sortedFaq };
+        return { scrollData: scrollMap, faqData: sortedFaq };
       }, [stats]);
 
 
@@ -330,6 +337,7 @@ export default function OperationDashboardPage() {
             });
             toast({ title: 'Gasto adicionado!' });
             setNewSpend({ day: format(new Date(), 'yyyy-MM-dd'), amountCents: 0, note: '' });
+            setIsSpendDialogOpen(false);
             fetchAllData(); // Refresh data
         } catch (error) {
             console.error("Error adding ad spend:", error);
@@ -356,337 +364,349 @@ export default function OperationDashboardPage() {
     
     return (
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
-            <div className="flex flex-col md:flex-row items-start justify-between mb-8 gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">{operation?.name}</h1>
-                    <p className="text-muted-foreground mt-1">Visão geral das métricas do seu funil.</p>
+            <Dialog open={isSpendDialogOpen} onOpenChange={setIsSpendDialogOpen}>
+                <div className="flex flex-col md:flex-row items-start justify-between mb-8 gap-4">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">{operation?.name}</h1>
+                        <p className="text-muted-foreground mt-1">Visão geral das métricas do seu funil.</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <DateRangePicker dateRange={dateRange} onUpdate={setDateRange} />
+                    </div>
                 </div>
-                <div className="flex items-center gap-2">
-                    <DateRangePicker dateRange={dateRange} onUpdate={setDateRange} />
-                </div>
-            </div>
 
-            {isDataLoading ? (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    <Skeleton className="h-32" />
-                    <Skeleton className="h-32" />
-                    <Skeleton className="h-32" />
-                    <Skeleton className="h-32" />
-                </div>
-            ) : (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    <Card className="bg-card/50 border-border">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Faturamento Total</CardTitle>
-                            <Wallet className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{formatCurrency(totalRevenue)}</div>
-                            <p className="text-xs text-muted-foreground">no período selecionado</p>
-                        </CardContent>
-                    </Card>
-                    <Card className="bg-card/50 border-border">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Vendas</CardTitle>
-                            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{totalPurchases.toLocaleString('pt-BR')}</div>
-                            <p className="text-xs text-muted-foreground">no período selecionado</p>
-                        </CardContent>
-                    </Card>
-                    <Card className="bg-card/50 border-border">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Visitantes</CardTitle>
-                            <Users className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{totalSessions.toLocaleString('pt-BR')}</div>
-                            <p className="text-xs text-muted-foreground">Sessões únicas no período</p>
-                        </CardContent>
-                    </Card>
-                     <Card className="bg-card/50 border-border">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Lucro</CardTitle>
-                            <BarChart3 className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className={`text-2xl font-bold ${totalProfit >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                                {formatCurrency(totalProfit)}
-                            </div>
-                            <p className="text-xs text-muted-foreground">{formatCurrency(totalAdSpend)} em gastos</p>
-                        </CardContent>
-                    </Card>
-                </div>
-            )}
-            
-            <div className="mt-8">
-              <Tabs defaultValue="funnel">
-                  <TabsList className="grid w-full grid-cols-6">
-                      <TabsTrigger value="funnel">Funil</TabsTrigger>
-                      <TabsTrigger value="charts">Gráficos</TabsTrigger>
-                      <TabsTrigger value="campaigns">Campanhas</TabsTrigger>
-                      <TabsTrigger value="behavior">Comportamento</TabsTrigger>
-                      <TabsTrigger value="finance">Financeiro</TabsTrigger>
-                      <TabsTrigger value="events">Eventos</TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="funnel" className="mt-4">
-                      <Card className="bg-card/50 border-border">
-                        <CardHeader>
-                            <CardTitle>Etapas do Funil</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            {isDataLoading ? (
-                                <div className="flex items-center justify-center p-10">
-                                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                {isDataLoading ? (
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                        <Skeleton className="h-32" />
+                        <Skeleton className="h-32" />
+                        <Skeleton className="h-32" />
+                        <Skeleton className="h-32" />
+                    </div>
+                ) : (
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                        <Card className="bg-card/50 border-border">
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                <CardTitle className="text-sm font-medium">Faturamento Total</CardTitle>
+                                <Wallet className="h-4 w-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-2xl font-bold">{formatCurrency(totalRevenue)}</div>
+                                <p className="text-xs text-muted-foreground">no período selecionado</p>
+                            </CardContent>
+                        </Card>
+                        <Card className="bg-card/50 border-border">
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                <CardTitle className="text-sm font-medium">Vendas</CardTitle>
+                                <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-2xl font-bold">{totalPurchases.toLocaleString('pt-BR')}</div>
+                                <p className="text-xs text-muted-foreground">no período selecionado</p>
+                            </CardContent>
+                        </Card>
+                        <Card className="bg-card/50 border-border">
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                <CardTitle className="text-sm font-medium">Visitantes</CardTitle>
+                                <Users className="h-4 w-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-2xl font-bold">{totalSessions.toLocaleString('pt-BR')}</div>
+                                <p className="text-xs text-muted-foreground">Sessões únicas no período</p>
+                            </CardContent>
+                        </Card>
+                        <Card className="bg-card/50 border-border">
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                <CardTitle className="text-sm font-medium">Lucro</CardTitle>
+                                <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent>
+                                <div className={`text-2xl font-bold ${totalProfit >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                                    {formatCurrency(totalProfit)}
                                 </div>
-                            ) : (
-                                <FunnelStepComponent steps={operation?.steps || []} stats={stats} />
+                                <p className="text-xs text-muted-foreground">{formatCurrency(totalAdSpend)} em gastos</p>
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
+                
+                <div className="mt-8">
+                <Tabs defaultValue="funnel">
+                    <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 md:grid-cols-6">
+                        <TabsTrigger value="funnel">Funil</TabsTrigger>
+                        <TabsTrigger value="charts">Gráficos</TabsTrigger>
+                        <TabsTrigger value="campaigns">Campanhas</TabsTrigger>
+                        <TabsTrigger value="behavior">Comportamento</TabsTrigger>
+                        <TabsTrigger value="finance">Financeiro</TabsTrigger>
+                        <TabsTrigger value="events">Eventos</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="funnel" className="mt-4">
+                        <Card className="bg-card/50 border-border">
+                            <CardHeader>
+                                <CardTitle>Etapas do Funil</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {isDataLoading ? (
+                                    <div className="flex items-center justify-center p-10">
+                                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                                    </div>
+                                ) : (
+                                    <FunnelStepComponent steps={operation?.steps || []} stats={stats} />
+                                )}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                    <TabsContent value="charts" className="mt-4">
+                        <Card className="bg-card/50 border-border">
+                            <CardHeader>
+                                <CardTitle>Evolução do Faturamento</CardTitle>
+                                <CardDescription>Faturamento por dia no período selecionado.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="h-[350px]">
+                            {isDataLoading ? <Skeleton className="w-full h-full" /> : (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <RechartsLineChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                        <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                                        <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={(value) => formatCurrency(value as number)} />
+                                        <Tooltip content={<ChartTooltipContent />} cursor={{ fill: 'hsl(var(--accent))', fillOpacity: 0.1 }} />
+                                        <Line type="monotone" dataKey="Faturamento" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 4, fill: 'hsl(var(--primary))' }} />
+                                    </RechartsLineChart>
+                                </ResponsiveContainer>
                             )}
-                        </CardContent>
-                      </Card>
-                  </TabsContent>
-                  <TabsContent value="charts" className="mt-4">
-                    <Card className="bg-card/50 border-border">
-                        <CardHeader>
-                            <CardTitle>Evolução do Faturamento</CardTitle>
-                            <CardDescription>Faturamento por dia no período selecionado.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="h-[350px]">
-                           {isDataLoading ? <Skeleton className="w-full h-full" /> : (
-                            <ResponsiveContainer width="100%" height="100%">
-                                <RechartsLineChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                    <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={(value) => formatCurrency(value)} />
-                                    <Tooltip content={<ChartTooltipContent />} cursor={{ fill: 'hsl(var(--accent))', fillOpacity: 0.1 }} />
-                                    <Line type="monotone" dataKey="Faturamento" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 4, fill: 'hsl(var(--primary))' }} />
-                                </RechartsLineChart>
-                            </ResponsiveContainer>
-                           )}
-                        </CardContent>
-                    </Card>
-                  </TabsContent>
-                  <TabsContent value="campaigns" className="mt-4">
-                    <Card className="bg-card/50 border-border">
-                        <CardHeader>
-                            <CardTitle>Performance por Campanha</CardTitle>
-                            <CardDescription>Desempenho agregado por `utm_campaign` no período.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {isDataLoading ? <Skeleton className="h-64" /> : (
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Campanha</TableHead>
-                                            <TableHead className="text-right">Visitantes</TableHead>
-                                            <TableHead className="text-right">Vendas</TableHead>
-                                            <TableHead className="text-right">Conv. (%)</TableHead>
-                                            <TableHead className="text-right">Faturamento</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {utmReport.length > 0 ? utmReport.map(row => (
-                                            <TableRow key={row.campaign}>
-                                                <TableCell className="font-medium flex items-center gap-2">
-                                                   <Megaphone className="h-4 w-4 text-muted-foreground"/>
-                                                   {row.campaign || '(not set)'}
-                                                </TableCell>
-                                                <TableCell className="text-right">{row.visitors.toLocaleString('pt-BR')}</TableCell>
-                                                <TableCell className="text-right">{row.sales.toLocaleString('pt-BR')}</TableCell>
-                                                <TableCell className="text-right">{row.conversionRate.toFixed(2)}%</TableCell>
-                                                <TableCell className="text-right">{formatCurrency(row.revenue)}</TableCell>
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                    <TabsContent value="campaigns" className="mt-4">
+                        <Card className="bg-card/50 border-border">
+                            <CardHeader>
+                                <CardTitle>Performance por Campanha</CardTitle>
+                                <CardDescription>Desempenho agregado por `utm_campaign` no período.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {isDataLoading ? <Skeleton className="h-64" /> : (
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Campanha</TableHead>
+                                                <TableHead className="text-right">Visitantes</TableHead>
+                                                <TableHead className="text-right">Vendas</TableHead>
+                                                <TableHead className="text-right">Conv. (%)</TableHead>
+                                                <TableHead className="text-right">Faturamento</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {utmReport.length > 0 ? utmReport.map(row => (
+                                                <TableRow key={row.campaign}>
+                                                    <TableCell className="font-medium flex items-center gap-2">
+                                                    <Megaphone className="h-4 w-4 text-muted-foreground"/>
+                                                    {row.campaign || '(not set)'}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">{row.visitors.toLocaleString('pt-BR')}</TableCell>
+                                                    <TableCell className="text-right">{row.sales.toLocaleString('pt-BR')}</TableCell>
+                                                    <TableCell className="text-right">{row.conversionRate.toFixed(2)}%</TableCell>
+                                                    <TableCell className="text-right">{formatCurrency(row.revenue)}</TableCell>
+                                                </TableRow>
+                                            )) : (
+                                                <TableRow>
+                                                    <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                                                        Nenhum dado de campanha encontrado para este período.
+                                                    </TableCell>
+                                                </TableRow>
+                                            )}
+                                        </TableBody>
+                                    </Table>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                    <TabsContent value="behavior" className="mt-4 grid gap-4 md:grid-cols-2">
+                        <Card className="bg-card/50 border-border">
+                            <CardHeader>
+                                <CardTitle>Profundidade de Scroll</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {isDataLoading ? <Skeleton className="h-64"/> : (
+                                    <ScrollArea className="h-64">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Página</TableHead>
+                                                <TableHead className="text-right">25%</TableHead>
+                                                <TableHead className="text-right">50%</TableHead>
+                                                <TableHead className="text-right">75%</TableHead>
+                                                <TableHead className="text-right">90%</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                        {Object.keys(scrollData).length > 0 ? Object.entries(scrollData).map(([path, depths]) => (
+                                            <TableRow key={path}>
+                                                <TableCell className="font-medium">{path}</TableCell>
+                                                <TableCell className="text-right">{(depths['25'] || 0).toLocaleString()}</TableCell>
+                                                <TableCell className="text-right">{(depths['50'] || 0).toLocaleString()}</TableCell>
+                                                <TableCell className="text-right">{(depths['75'] || 0).toLocaleString()}</TableCell>
+                                                <TableCell className="text-right">{(depths['90'] || 0).toLocaleString()}</TableCell>
                                             </TableRow>
                                         )) : (
                                             <TableRow>
                                                 <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                                                    Nenhum dado de campanha encontrado para este período.
+                                                    Nenhum dado de scroll encontrado.
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
+                                        </TableBody>
+                                    </Table>
+                                    </ScrollArea>
+                                )}
+                            </CardContent>
+                        </Card>
+                        <Card className="bg-card/50 border-border">
+                            <CardHeader>
+                                <CardTitle>Cliques em FAQs</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {isDataLoading ? <Skeleton className="h-64"/> : (
+                                    <ScrollArea className="h-64">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Pergunta</TableHead>
+                                                <TableHead className="text-right">Cliques</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                        {faqData.length > 0 ? faqData.map(([label, count]) => (
+                                            <TableRow key={label}>
+                                                <TableCell className="font-medium">{label}</TableCell>
+                                                <TableCell className="text-right">{count.toLocaleString()}</TableCell>
+                                            </TableRow>
+                                        )) : (
+                                            <TableRow>
+                                                <TableCell colSpan={2} className="h-24 text-center text-muted-foreground">
+                                                    Nenhum clique em FAQ encontrado.
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
+                                        </TableBody>
+                                    </Table>
+                                    </ScrollArea>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                    <TabsContent value="finance" className="mt-4 grid gap-4 md:grid-cols-2">
+                        <Card className="bg-card/50 border-border">
+                            <CardHeader>
+                                <CardTitle>Adicionar Gasto</CardTitle>
+                            </CardHeader>
+                            <CardContent className="flex flex-col items-start">
+                                <Button onClick={() => setIsSpendDialogOpen(true)}>
+                                    <DollarSign className="mr-2 h-4 w-4"/> Adicionar Gasto
+                                </Button>
+                            </CardContent>
+                        </Card>
+                        <Card className="bg-card/50 border-border">
+                            <CardHeader>
+                                <CardTitle>Gastos no Período</CardTitle>
+                                <CardDescription>{formatCurrency(totalAdSpend)}</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {isDataLoading ? <Skeleton className="h-64"/> : (
+                                    <ScrollArea className="h-64">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Data</TableHead>
+                                                <TableHead>Nota</TableHead>
+                                                <TableHead className="text-right">Valor</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                        {adSpend.length > 0 ? adSpend.map((item) => (
+                                            <TableRow key={item.id}>
+                                                <TableCell>{format(new Date(item.day), 'dd/MM/yyyy')}</TableCell>
+                                                <TableCell>{item.note}</TableCell>
+                                                <TableCell className="text-right">{formatCurrency(item.amountCents)}</TableCell>
+                                            </TableRow>
+                                        )) : (
+                                            <TableRow>
+                                                <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+                                                    Nenhum gasto adicionado no período.
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
+                                        </TableBody>
+                                    </Table>
+                                    </ScrollArea>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                    <TabsContent value="events" className="mt-4">
+                        <Card className="bg-card/50 border-border">
+                            <CardHeader>
+                                <CardTitle>Eventos Recentes</CardTitle>
+                            </CardHeader>
+                            <CardContent className="h-[400px]">
+                            {isDataLoading ? <Skeleton className="w-full h-full" /> : (
+                                <ScrollArea className="h-full">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Evento</TableHead>
+                                            <TableHead>Path</TableHead>
+                                            <TableHead>Campanha</TableHead>
+                                            <TableHead className="text-right">Horário</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {events.length > 0 ? events.map(event => (
+                                            <TableRow key={event.id}>
+                                                <TableCell><Badge variant="outline">{event.type}</Badge></TableCell>
+                                                <TableCell className="font-mono text-xs">{event.path}</TableCell>
+                                                <TableCell>{event.utm?.utm_campaign || '--'}</TableCell>
+                                                <TableCell className="text-right text-xs text-muted-foreground">
+                                                    {event.ts ? format(event.ts.toDate(), 'HH:mm:ss') : '--'}
+                                                </TableCell>
+                                            </TableRow>
+                                        )) : (
+                                            <TableRow>
+                                                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                                                    Nenhum evento recente.
                                                 </TableCell>
                                             </TableRow>
                                         )}
                                     </TableBody>
                                 </Table>
-                            )}
-                        </CardContent>
-                    </Card>
-                  </TabsContent>
-                  <TabsContent value="behavior" className="mt-4 grid gap-4 md:grid-cols-2">
-                    <Card className="bg-card/50 border-border">
-                        <CardHeader>
-                            <CardTitle>Profundidade de Scroll</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            {isDataLoading ? <Skeleton className="h-64"/> : (
-                                <ScrollArea className="h-64">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Página</TableHead>
-                                            <TableHead className="text-right">25%</TableHead>
-                                            <TableHead className="text-right">50%</TableHead>
-                                            <TableHead className="text-right">75%</TableHead>
-                                            <TableHead className="text-right">90%</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                    {Object.keys(scrollData).length > 0 ? Object.entries(scrollData).map(([path, depths]) => (
-                                        <TableRow key={path}>
-                                            <TableCell className="font-medium">{path}</TableCell>
-                                            <TableCell className="text-right">{(depths['25'] || 0).toLocaleString()}</TableCell>
-                                            <TableCell className="text-right">{(depths['50'] || 0).toLocaleString()}</TableCell>
-                                            <TableCell className="text-right">{(depths['75'] || 0).toLocaleString()}</TableCell>
-                                            <TableCell className="text-right">{(depths['90'] || 0).toLocaleString()}</TableCell>
-                                        </TableRow>
-                                    )) : (
-                                        <TableRow>
-                                            <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                                                Nenhum dado de scroll encontrado.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                    </TableBody>
-                                </Table>
                                 </ScrollArea>
                             )}
-                        </CardContent>
-                    </Card>
-                    <Card className="bg-card/50 border-border">
-                        <CardHeader>
-                            <CardTitle>Cliques em FAQs</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            {isDataLoading ? <Skeleton className="h-64"/> : (
-                                <ScrollArea className="h-64">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Pergunta</TableHead>
-                                            <TableHead className="text-right">Cliques</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                    {faqData.length > 0 ? faqData.map(([label, count]) => (
-                                        <TableRow key={label}>
-                                            <TableCell className="font-medium">{label}</TableCell>
-                                            <TableCell className="text-right">{count.toLocaleString()}</TableCell>
-                                        </TableRow>
-                                    )) : (
-                                        <TableRow>
-                                            <TableCell colSpan={2} className="h-24 text-center text-muted-foreground">
-                                                Nenhum clique em FAQ encontrado.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                    </TableBody>
-                                </Table>
-                                </ScrollArea>
-                            )}
-                        </CardContent>
-                    </Card>
-                  </TabsContent>
-                  <TabsContent value="finance" className="mt-4 grid gap-4 md:grid-cols-2">
-                     <Card className="bg-card/50 border-border">
-                        <CardHeader>
-                            <CardTitle>Adicionar Gasto</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                </Tabs>
+                </div>
+                <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                        <DialogTitle>Adicionar Gasto Manual</DialogTitle>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="spend-day">Data</Label>
+                            <Input id="spend-day" type="date" value={newSpend.day} onChange={e => setNewSpend({...newSpend, day: e.target.value})} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="spend-amount">Valor (R$)</Label>
+                            <Input id="spend-amount" type="number" placeholder="100.00" value={newSpend.amountCents / 100} onChange={e => setNewSpend({...newSpend, amountCents: Math.round(parseFloat(e.target.value) * 100)})} />
+                        </div>
                             <div className="space-y-2">
-                                <Label htmlFor="spend-day">Data</Label>
-                                <Input id="spend-day" type="date" value={newSpend.day} onChange={e => setNewSpend({...newSpend, day: e.target.value})} />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="spend-amount">Valor (R$)</Label>
-                                <Input id="spend-amount" type="number" placeholder="100.00" value={newSpend.amountCents / 100} onChange={e => setNewSpend({...newSpend, amountCents: Math.round(parseFloat(e.target.value) * 100)})} />
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="spend-note">Nota (Opcional)</Label>
-                                <Input id="spend-note" placeholder="Ex: Ads Facebook" value={newSpend.note} onChange={e => setNewSpend({...newSpend, note: e.target.value})} />
-                            </div>
-                            <Button onClick={handleAddSpend}>
-                                <DollarSign className="mr-2"/> Adicionar Gasto
-                            </Button>
-                        </CardContent>
-                     </Card>
-                     <Card className="bg-card/50 border-border">
-                        <CardHeader>
-                            <CardTitle>Gastos no Período</CardTitle>
-                            <CardDescription>{formatCurrency(totalAdSpend)}</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {isDataLoading ? <Skeleton className="h-64"/> : (
-                                <ScrollArea className="h-64">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Data</TableHead>
-                                            <TableHead>Nota</TableHead>
-                                            <TableHead className="text-right">Valor</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                    {adSpend.length > 0 ? adSpend.map((item) => (
-                                        <TableRow key={item.id}>
-                                            <TableCell>{format(new Date(item.day), 'dd/MM/yyyy')}</TableCell>
-                                            <TableCell>{item.note}</TableCell>
-                                            <TableCell className="text-right">{formatCurrency(item.amountCents)}</TableCell>
-                                        </TableRow>
-                                    )) : (
-                                        <TableRow>
-                                            <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
-                                                Nenhum gasto adicionado no período.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                    </TableBody>
-                                </Table>
-                                </ScrollArea>
-                            )}
-                        </CardContent>
-                     </Card>
-                  </TabsContent>
-                  <TabsContent value="events" className="mt-4">
-                    <Card className="bg-card/50 border-border">
-                        <CardHeader>
-                            <CardTitle>Eventos Recentes</CardTitle>
-                        </CardHeader>
-                        <CardContent className="h-[400px]">
-                           {isDataLoading ? <Skeleton className="w-full h-full" /> : (
-                            <ScrollArea className="h-full">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Evento</TableHead>
-                                        <TableHead>Path</TableHead>
-                                        <TableHead>Campanha</TableHead>
-                                        <TableHead className="text-right">Horário</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {events.length > 0 ? events.map(event => (
-                                        <TableRow key={event.id}>
-                                            <TableCell><Badge variant="outline">{event.type}</Badge></TableCell>
-                                            <TableCell className="font-mono text-xs">{event.path}</TableCell>
-                                            <TableCell>{event.utm?.utm_campaign || '--'}</TableCell>
-                                            <TableCell className="text-right text-xs text-muted-foreground">
-                                                {event.ts ? format(event.ts.toDate(), 'HH:mm:ss') : '--'}
-                                            </TableCell>
-                                        </TableRow>
-                                    )) : (
-                                        <TableRow>
-                                            <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                                                Nenhum evento recente.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                            </ScrollArea>
-                           )}
-                        </CardContent>
-                    </Card>
-                  </TabsContent>
-              </Tabs>
-            </div>
+                            <Label htmlFor="spend-note">Nota (Opcional)</Label>
+                            <Input id="spend-note" placeholder="Ex: Ads Facebook" value={newSpend.note} onChange={e => setNewSpend({...newSpend, note: e.target.value})} />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button onClick={handleAddSpend}>Salvar Gasto</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </main>
     );
 }

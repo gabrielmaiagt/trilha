@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useDoc, useFirestore, useUser } from '@/firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot, DocumentData } from 'firebase/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -13,6 +13,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { useMemoFirebase } from '@/firebase/provider';
 import Link from 'next/link';
+
+type Operation = {
+    name: string;
+    publicKey: string;
+    pixelVerified?: boolean;
+}
 
 const steps = [
   { id: 1, name: 'Instalar Pixel' },
@@ -58,17 +64,24 @@ export default function OnboardingPage() {
 
   const operationRef = useMemoFirebase(() => {
     if (!firestore || !user || !operationId) return null;
-    return doc(firestore, `users/${user.uid}/operations/${operationId}`);
+    return doc(firestore, `users/${user.uid}/operations/${operationId as string}`);
   }, [firestore, user, operationId]);
 
-  const { data: operation, isLoading: isLoadingOperation } = useDoc<any>(operationRef);
+  const { data: operation, isLoading: isLoadingOperation } = useDoc<Operation>(operationRef);
+
+  useEffect(() => {
+    if (operation?.pixelVerified) {
+      setIsPixelWorking(true);
+      setCurrentStep(3);
+    }
+  }, [operation]);
 
   const startListening = useCallback(() => {
     if (!operationRef || isListening) return;
     
     setIsListening(true);
     const unsubscribe = onSnapshot(operationRef, (docSnap) => {
-        const data = docSnap.data();
+        const data = docSnap.data() as DocumentData;
         if (data?.pixelVerified) {
             setIsPixelWorking(true);
             toast({
@@ -88,7 +101,7 @@ export default function OnboardingPage() {
     });
 
     // Stop listening after some time to avoid leaks
-    setTimeout(() => {
+    const timeoutId = setTimeout(() => {
         if (!isPixelWorking) {
             unsubscribe();
             setIsListening(false);
@@ -102,6 +115,11 @@ export default function OnboardingPage() {
         }
     }, 60000); // 1 minute timeout
 
+    return () => {
+        unsubscribe();
+        clearTimeout(timeoutId);
+    }
+
   }, [operationRef, isListening, toast, isPixelWorking]);
 
   const progress = ((currentStep -1) / (steps.length - 1)) * 100;
@@ -109,11 +127,12 @@ export default function OnboardingPage() {
   const nextStep = () => setCurrentStep((prev) => Math.min(prev + 1, steps.length));
   const prevStep = () => setCurrentStep((prev) => Math.max(prev - 1, 1));
 
-  const pixelScript = `<script src="${window.location.origin}/fc.js" data-fc-key="${operation?.publicKey}"></script>`;
+  const pixelScript = `<script src="${typeof window !== 'undefined' ? window.location.origin : ''}/fc.js" data-fc-key="${operation?.publicKey}"></script>`;
+
   const nextScript = `import Script from 'next/script'
 
 <Script 
-  src="${window.location.origin}/fc.js"
+  src="${typeof window !== 'undefined' ? window.location.origin : ''}/fc.js"
   data-fc-key="${operation?.publicKey}"
   strategy="afterInteractive"
 />`;

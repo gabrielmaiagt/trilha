@@ -22,10 +22,20 @@ interface IngestPayload {
   screen?: { width: number; height: number };
 }
 
+type Step = {
+    id: string;
+    order: number;
+    name: string;
+    stepSlug: string;
+    matchType: 'URL' | 'REGEX' | 'EVENT' | 'STEP_SLUG';
+    matchValue: string;
+};
+
+
 // Helper to determine the matched step based on the event and operation config
 const getMatchedStepId = (
   event: IngestPayload,
-  steps: any[]
+  steps: Step[]
 ): string | undefined => {
   if (!steps || steps.length === 0) {
     return undefined;
