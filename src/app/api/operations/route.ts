@@ -3,12 +3,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFirestore, serverTimestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { initializeAdminApp } from '@/firebase/admin';
-import { randomUUID } from 'crypto';
-
-export const runtime = 'nodejs';
 
 const getTemplateSteps = (template: string) => {
-    const randomId = () => randomUUID();
+    const randomId = () => crypto.randomUUID();
     switch (template) {
         case 'lp':
             return [
@@ -68,7 +65,7 @@ export async function POST(req: NextRequest) {
         const operationId = newOperationRef.id;
         
         // Generate a unique public key
-        const uniqueIdForPublicKey = randomUUID();
+        const uniqueIdForPublicKey = crypto.randomUUID();
         const publicKey = `fc_pk_${uniqueIdForPublicKey}`;
         const publicKeyRef = db.collection('publicKeys').doc(publicKey);
 
